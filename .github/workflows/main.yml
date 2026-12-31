@@ -1,0 +1,79 @@
+name: Render Video Otomatis
+
+on:
+  workflow_dispatch:
+    inputs:
+      format:
+        description: 'Pilih Format Video'
+        type: choice
+        required: true
+        default: 'Reels'
+        options:
+          - Reels
+          - YouTube
+          - Keduanya
+      kategori:
+        description: 'Kategori / Label Atas'
+        required: true
+        default: 'Tips Konten'
+      judul:
+        description: 'Judul Utama Video'
+        required: true
+        default: 'Bikin Video Otomatis Langsung dari HP!'
+      isi:
+        description: 'Teks Penjelasan'
+        required: true
+        default: 'Cukup isi form di GitHub lewat HP, video MP4 langsung jadi otomatis.'
+      warnaAksen:
+        description: 'Warna Aksen (Hex, misal #3b82f6 atau #ef4444)'
+        required: true
+        default: '#3b82f6'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode repo
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Remotion
+        run: npm install
+
+      - name: Siapkan browser render
+        run: npx remotion browser ensure
+
+      - name: Buat file props dari input HP
+        env:
+          KATEGORI: ${{ inputs.kategori }}
+          JUDUL: ${{ inputs.judul }}
+          ISI: ${{ inputs.isi }}
+          WARNA: ${{ inputs.warnaAksen }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("props.json", JSON.stringify({
+              kategori: process.env.KATEGORI,
+              judul: process.env.JUDUL,
+              isi: process.env.ISI,
+              warnaAksen: process.env.WARNA
+            }, null, 2));
+          '
+
+      - name: Render Video Reels (9:16)
+        if: inputs.format == 'Reels' || inputs.format == 'Keduanya'
+        run: npx remotion render src/index.ts Reels out/reels.mp4 --props=./props.json
+
+      - name: Render Video YouTube (16:9)
+        if: inputs.format == 'YouTube' || inputs.format == 'Keduanya'
+        run: npx remotion render src/index.ts YouTube out/youtube.mp4 --props=./props.json
+
+      - name: Upload Hasil Video MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-video
+          path: out/*.mp4
