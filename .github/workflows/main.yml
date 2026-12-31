@@ -12,22 +12,55 @@ on:
           - Reels
           - YouTube
           - Keduanya
+      suara:
+        description: 'Suara Narasi (Voiceover)'
+        type: choice
+        required: true
+        default: 'Wanita (Gadis)'
+        options:
+          - Wanita (Gadis)
+          - Pria (Ardi)
+          - Tanpa Suara
       kategori:
-        description: 'Kategori / Label Atas'
+        description: 'Label Kategori'
         required: true
-        default: 'Tips Konten'
-      judul:
-        description: 'Judul Utama Video'
+        default: 'EDUKASI KEUANGAN'
+      slide1_judul:
+        description: 'Slide 1 (Pembuka) - Judul'
         required: true
-        default: 'Bikin Video Otomatis Langsung dari HP!'
-      isi:
-        description: 'Teks Penjelasan'
+        default: 'Gaji Selalu Habis di Tengah Bulan?'
+      slide1_isi:
+        description: 'Slide 1 (Pembuka) - Penjelasan'
         required: true
-        default: 'Cukup isi form di GitHub lewat HP, video MP4 langsung jadi otomatis.'
+        default: 'Coba terapkan aturan 50 30 20 ini agar keuanganmu tetap aman setiap bulan.'
+      slide2_judul:
+        description: 'Slide 2 - Judul'
+        required: true
+        default: '50% Untuk Kebutuhan Pokok'
+      slide2_isi:
+        description: 'Slide 2 - Penjelasan'
+        required: true
+        default: 'Alokasikan setengah penghasilan untuk makan, tempat tinggal, listrik, dan cicilan wajib.'
+      slide3_judul:
+        description: 'Slide 3 - Judul'
+        required: true
+        default: '30% Untuk Keinginan & Hiburan'
+      slide3_isi:
+        description: 'Slide 3 - Penjelasan'
+        required: true
+        default: 'Gunakan maksimal tiga puluh persen untuk nongkrong, hobi, belanja, dan hiburan.'
+      slide4_judul:
+        description: 'Slide 4 (Penutup) - Judul'
+        required: true
+        default: '20% Untuk Tabungan & Investasi'
+      slide4_isi:
+        description: 'Slide 4 (Penutup) - Penjelasan'
+        required: true
+        default: 'Sisihkan dua puluh persen di awal gajian untuk dana darurat dan investasi masa depan.'
       warnaAksen:
-        description: 'Warna Aksen (Hex, misal #3b82f6 atau #ef4444)'
+        description: 'Warna Aksen (Hex, misal #10b981 hijau)'
         required: true
-        default: '#3b82f6'
+        default: '#10b981'
 
 jobs:
   render:
@@ -41,28 +74,37 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install Remotion
         run: npm install
 
       - name: Siapkan browser render
         run: npx remotion browser ensure
 
-      - name: Buat file props dari input HP
-        env:
-          KATEGORI: ${{ inputs.kategori }}
-          JUDUL: ${{ inputs.judul }}
-          ISI: ${{ inputs.isi }}
-          WARNA: ${{ inputs.warnaAksen }}
+      - name: Siapkan alat Voiceover
         run: |
-          node -e '
-            const fs = require("fs");
-            fs.writeFileSync("props.json", JSON.stringify({
-              kategori: process.env.KATEGORI,
-              judul: process.env.JUDUL,
-              isi: process.env.ISI,
-              warnaAksen: process.env.WARNA
-            }, null, 2));
-          '
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install edge-tts gTTS mutagen
+
+      - name: Download gambar, musik & buat voiceover
+        env:
+          SUARA: ${{ inputs.suara }}
+          KATEGORI: ${{ inputs.kategori }}
+          WARNA: ${{ inputs.warnaAksen }}
+          S1_JUDUL: ${{ inputs.slide1_judul }}
+          S1_ISI: ${{ inputs.slide1_isi }}
+          S2_JUDUL: ${{ inputs.slide2_judul }}
+          S2_ISI: ${{ inputs.slide2_isi }}
+          S3_JUDUL: ${{ inputs.slide3_judul }}
+          S3_ISI: ${{ inputs.slide3_isi }}
+          S4_JUDUL: ${{ inputs.slide4_judul }}
+          S4_ISI: ${{ inputs.slide4_isi }}
+        run: .venv/bin/python scripts/prepare.py
 
       - name: Render Video Reels (9:16)
         if: inputs.format == 'Reels' || inputs.format == 'Keduanya'
