@@ -26,7 +26,7 @@ URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fi
 BAGIAN: 1
 DURASI: 12
 KATA_KUNCI:
-URL: https://assets.mixkit.co/videos/preview/mixkit-animation-of-a-futuristic-circuit-board-42956-large.mp4
+URL: https://assets.mixkit.co/videos/4407/4407-720.mp4
 
 === SLIDE ===
 BAGIAN: 1
@@ -44,7 +44,7 @@ URL: https://videos.pexels.com/video-files/4114797/4114797-uhd_3840_2160_25fps.m
 BAGIAN: 1
 DURASI: 11
 KATA_KUNCI:
-URL: https://images.unsplash.com/photo-1586325194227-7625ed95172b?auto=format&fit=crop&w=1920&q=80
+URL: https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
@@ -62,7 +62,7 @@ URL: https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=c
 BAGIAN: 1
 DURASI: 9
 KATA_KUNCI:
-URL: https://assets.mixkit.co/videos/preview/mixkit-spinning-around-the-earth-29351-large.mp4
+URL: https://assets.mixkit.co/videos/26804/26804-720.mp4
 
 === SLIDE ===
 BAGIAN: 1
@@ -92,7 +92,7 @@ URL: https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fi
 BAGIAN: 2
 DURASI: 11
 KATA_KUNCI:
-URL: https://assets.mixkit.co/videos/preview/mixkit-animation-of-a-futuristic-circuit-board-42956-large.mp4
+URL: https://assets.mixkit.co/videos/14166/14166-720.mp4
 
 === SLIDE ===
 BAGIAN: 2
@@ -134,7 +134,7 @@ URL: https://images.unsplash.com/photo-1678931884462-312c820d3e67?auto=format&fi
 BAGIAN: 3
 DURASI: 8
 KATA_KUNCI:
-URL: https://videos.pexels.com/video-files/2278095/2278095-hd_1920_1080_30fps.mp4
+URL: https://assets.mixkit.co/videos/44818/44818-720.mp4
 
 === SLIDE ===
 BAGIAN: 3
@@ -146,7 +146,7 @@ URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fi
 BAGIAN: 3
 DURASI: 11
 KATA_KUNCI:
-URL: https://images.unsplash.com/photo-1519558260268-cde7e03a0152?auto=format&fit=crop&w=1920&q=80
+URL: https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 3
