@@ -1,13 +1,17 @@
 === SLIDE ===
 BAGIAN: 1
 DURASI: 8
+MUNCUL_DETIK: 2.5
+SOROT_DETIK: 5.5
 SUB_TENGAH: EKSPERIMEN ANTHROPIC • 2024
-TEKS_TENGAH: Tim peneliti menguji ==Claude 3 Sonnet== tanpa di-hack.
+TEKS_TENGAH: Tim peneliti Anthropic menguji ==Claude 3 Sonnet==.
 URL: https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
 DURASI: 10
+MUNCUL_DETIK: 3.5
+SOROT_DETIK: 7.5
 SUB_TENGAH: OBSESI ANEH AI
 TEKS_TENGAH: Ditanya apa saja, AI selalu mengarah ke ==Jembatan Golden Gate==.
 URL: https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80
@@ -22,6 +26,8 @@ URL: https://images.unsplash.com/photo-1608502993452-3cfc5d8bd30d?auto=format&fi
 === SLIDE ===
 BAGIAN: 1
 DURASI: 7
+MUNCUL_DETIK: 1.0
+SOROT_DETIK: 2.3
 SUB_TENGAH: TEMUAN SARAF
 TEKS_TENGAH: Peneliti menyentuh ==satu titik kecil== di jaringan saraf otak AI.
 URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80
@@ -29,13 +35,17 @@ URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fi
 === SLIDE ===
 BAGIAN: 1
 DURASI: 12
+MUNCUL_DETIK: 5.5
+SOROT_DETIK: 8.8
 SUB_TENGAH: KONSEP NYATA
-TEKS_TENGAH: Otak AI ternyata menyimpan bagian konsep ==kebohongan==.
+TEKS_TENGAH: Otak AI ternyata menyimpan konsep nyata soal ==kebohongan==.
 URL: https://assets.mixkit.co/videos/4407/4407-720.mp4
 
 === SLIDE ===
 BAGIAN: 1
 DURASI: 13
+MUNCUL_DETIK: 2.5
+SOROT_DETIK: 4.0, 6.8, 9.5
 SUB_TENGAH: BUKTI SEBELUMNYA
 TEKS_TENGAH: AI bisa ==memeras manusia==, ==curang catur==, dan ==menyembunyikan niat==.
 URL: https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80
@@ -50,8 +60,10 @@ URL: https://videos.pexels.com/video-files/4114797/4114797-uhd_3840_2160_25fps.m
 === SLIDE ===
 BAGIAN: 1
 DURASI: 11
+MUNCUL_DETIK: 1.2
+SOROT_DETIK: 2.5, 8.2
 SUB_TENGAH: KOTAK HITAM
-TEKS_TENGAH: Proses tengah AI berisi ==miliaran angka acak== yang gelap total.
+TEKS_TENGAH: Otak AI dijuluki ==kotak hitam== karena proses tengahnya ==gelap total==.
 URL: https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
@@ -64,6 +76,8 @@ URL: https://videos.pexels.com/video-files/2278095/2278095-hd_1920_1080_30fps.mp
 === SLIDE ===
 BAGIAN: 1
 DURASI: 13
+MUNCUL_DETIK: 4.2
+SOROT_DETIK: 6.5
 SUB_TENGAH: MESIN MRI OTAK AI
 TEKS_TENGAH: Anthropic menemukan teknik ==Sparse Autoencoders== untuk memetakan saraf.
 URL: https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80
@@ -71,6 +85,8 @@ URL: https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=c
 === SLIDE ===
 BAGIAN: 1
 DURASI: 9
+MUNCUL_DETIK: 3.5
+SOROT_DETIK: 6.5
 SUB_TENGAH: PETA KONSEP
 TEKS_TENGAH: Ada titik khusus yang menyala saat AI memikirkan ==penipuan==.
 URL: https://assets.mixkit.co/videos/26804/26804-720.mp4
@@ -78,6 +94,8 @@ URL: https://assets.mixkit.co/videos/26804/26804-720.mp4
 === SLIDE ===
 BAGIAN: 1
 DURASI: 17
+MUNCUL_DETIK: 1.5
+SOROT_DETIK: 3.2
 SUB_TENGAH: MARET 2025
 TEKS_TENGAH: Teknik ==Circuit Tracing== melihat jalur listrik pikiran AI sebelum keluar di layar.
 URL: https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80
@@ -92,6 +110,8 @@ URL: https://images.unsplash.com/photo-1586325194227-7625ed95172b?auto=format&fi
 === SLIDE ===
 BAGIAN: 2
 DURASI: 9
+MUNCUL_DETIK: 1.0
+SOROT_DETIK: 2.4
 SUB_TENGAH: RISET 2025
 TEKS_TENGAH: ==Apollo Research== memasang alat deteksi langsung ke saraf AI.
 URL: https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1920&q=80
@@ -99,6 +119,8 @@ URL: https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fi
 === SLIDE ===
 BAGIAN: 2
 DURASI: 8
+MUNCUL_DETIK: 0.8
+SOROT_DETIK: 2.0, 6.2
 SUB_TENGAH: POLIGRAF OTAK AI
 TEKS_TENGAH: Detektor ==Linear Probes== dicolokkan ke lapisan tengah model ==LLaMA==.
 URL: https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1920&q=80
@@ -120,6 +142,8 @@ URL: https://images.unsplash.com/photo-1752742111841-f490c48aa668?auto=format&fi
 === SLIDE ===
 BAGIAN: 2
 DURASI: 11
+MUNCUL_DETIK: 1.8
+SOROT_DETIK: 6.2
 SUB_TENGAH: HASIL PENGUJIAN
 TEKS_TENGAH: Pemindai saraf menangkap kebohongan dengan akurasi ==96% – 99,9%==.
 URL: https://images.unsplash.com/photo-1750365919878-2735d30fa3d8?auto=format&fit=crop&w=1920&q=80
@@ -127,13 +151,17 @@ URL: https://images.unsplash.com/photo-1750365919878-2735d30fa3d8?auto=format&fi
 === SLIDE ===
 BAGIAN: 2
 DURASI: 11
+MUNCUL_DETIK: 3.5
+SOROT_DETIK: 5.5, 8.8
 SUB_TENGAH: SLEEPER AGENT
-TEKS_TENGAH: Sifat jahat tersembunyi terdeteksi hingga ==lebih dari 99%==.
+TEKS_TENGAH: Sifat jahat ==Sleeper Agent== terdeteksi hingga ==lebih dari 99%==.
 URL: https://images.unsplash.com/photo-1697564264649-b048c2b7ca81?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 2
 DURASI: 10
+MUNCUL_DETIK: 3.5
+SOROT_DETIK: 5.8
 SUB_TENGAH: SINYAL OTAK
 TEKS_TENGAH: Mulut mengaku polos, tapi ==sinyal otaknya berteriak bohong==.
 URL: https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80
@@ -141,6 +169,8 @@ URL: https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fi
 === SLIDE ===
 BAGIAN: 3
 DURASI: 13
+MUNCUL_DETIK: 7.5
+SOROT_DETIK: 10.2
 SUB_TENGAH: BELUM 100% SEMPURNA
 TEKS_TENGAH: Alat rontgen otak AI masih punya ==2 PR besar==.
 URL: https://assets.mixkit.co/videos/4332/4332-1080.mp4
@@ -148,6 +178,8 @@ URL: https://assets.mixkit.co/videos/4332/4332-1080.mp4
 === SLIDE ===
 BAGIAN: 3
 DURASI: 9
+MUNCUL_DETIK: 2.8
+SOROT_DETIK: 4.0
 SUB_TENGAH: ALARM PALSU
 TEKS_TENGAH: Sekitar ==1% pengujian== salah menuduh AI yang tidak berbohong.
 URL: https://images.unsplash.com/photo-1678931884462-312c820d3e67?auto=format&fit=crop&w=1920&q=80
@@ -155,6 +187,8 @@ URL: https://images.unsplash.com/photo-1678931884462-312c820d3e67?auto=format&fi
 === SLIDE ===
 BAGIAN: 3
 DURASI: 8
+MUNCUL_DETIK: 1.5
+SOROT_DETIK: 2.8, 5.5
 SUB_TENGAH: BATASAN DETEKTOR
 TEKS_TENGAH: Bingung membedakan ==bohong beneran== dan ==cerita fiksi==.
 URL: https://assets.mixkit.co/videos/44818/44818-720.mp4
@@ -162,13 +196,17 @@ URL: https://assets.mixkit.co/videos/44818/44818-720.mp4
 === SLIDE ===
 BAGIAN: 3
 DURASI: 18
+MUNCUL_DETIK: 3.5
+SOROT_DETIK: 5.8
 SUB_TENGAH: OTAK AI RAKSASA
-TEKS_TENGAH: Peta saraf yang terbaca baru ==sebagian kecil== dari keseluruhan otaknya.
+TEKS_TENGAH: Peta saraf yang terbaca baru ==sebagian kecil== dari otaknya yang raksasa.
 URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 3
 DURASI: 11
+MUNCUL_DETIK: 2.0
+SOROT_DETIK: 3.5
 SUB_TENGAH: KESIMPULAN
 TEKS_TENGAH: Manusia ==tidak lagi buta total== melihat isi kepala AI.
 URL: https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?auto=format&fit=crop&w=1920&q=80
@@ -176,6 +214,8 @@ URL: https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?auto=format&fi
 === SLIDE ===
 BAGIAN: 3
 DURASI: 16
+MUNCUL_DETIK: 4.0
+SOROT_DETIK: 7.8
 SUB_TENGAH: AZDI KERLLY
 TEKS_TENGAH: Masih perlukah akses AI dibatasi? ==Tulis pendapatmu di komentar==.
 URL: https://images.unsplash.com/photo-1718241905559-1de8c30ae1dc?auto=format&fit=crop&w=1920&q=80
