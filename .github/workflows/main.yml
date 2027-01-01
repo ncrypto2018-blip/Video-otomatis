@@ -30,6 +30,14 @@ on:
           - AI Wanita (Gadis)
           - AI Pria (Ardi)
           - Tanpa Suara
+      musik_latar:
+        description: 'Musik Latar Belakang'
+        type: choice
+        required: true
+        default: 'Tanpa Musik (Hanya Voiceover)'
+        options:
+          - Tanpa Musik (Hanya Voiceover)
+          - Musik Pelan (Otomatis)
       pexels_api_key:
         description: 'Pexels API Key (Opsional - untuk video stok otomatis)'
         required: false
@@ -111,6 +119,7 @@ jobs:
       - name: Siapkan gambar, musik & suara
         env:
           SUMBER_MATERI: ${{ inputs.sumber_materi }}
+          MUSIK_LATAR: ${{ inputs.musik_latar }}
           PEXELS_KEY: ${{ inputs.pexels_api_key }}
           SUARA: ${{ inputs.suara }}
           KATEGORI: ${{ inputs.kategori }}
