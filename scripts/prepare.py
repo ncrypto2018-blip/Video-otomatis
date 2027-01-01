@@ -2,6 +2,7 @@ import asyncio
 import json
 import math
 import os
+import shutil
 import subprocess
 import urllib.request
 import edge_tts
@@ -39,16 +40,26 @@ def download_file(url, dest, min_bytes=5000):
 
 def convert_to_mp3(src_path, dest_path):
     try:
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", src_path, "-vn", "-acodec", "libmp3lame", "-q:a", "2", dest_path],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+        res = subprocess.run(
+            ["ffmpeg", "-y", "-i", src_path, "-vn", "-acodec", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "192k", dest_path],
+            capture_output=True,
+            text=True,
         )
-        return os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000
+        if res.returncode == 0 and os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
+            return True
+        print(f"ffmpeg gagal konversi {src_path}: {res.stderr}")
     except Exception as e:
-        print(f"ffmpeg gagal konversi {src_path}: {e}")
-        return False
+        print(f"ffmpeg error untuk {src_path}: {e}")
+
+    # Fallback: jika file sumber sudah .mp3, salin langsung
+    if src_path.lower().endswith(".mp3") and os.path.exists(src_path) and os.path.getsize(src_path) > 1000:
+        try:
+            shutil.copyfile(src_path, dest_path)
+            print(f"Salin langsung file MP3: {src_path} -> {dest_path}")
+            return True
+        except Exception as e:
+            print(f"Gagal salin langsung {src_path}: {e}")
+    return False
 
 def list_user_audio():
     if not os.path.isdir("audio"):
@@ -73,6 +84,7 @@ raw_slides = [
 
 suara_choice = os.environ.get("SUARA", "Suara Sendiri (1 File Utuh)")
 user_files = list_user_audio()
+print("File audio ditemukan di folder audio/:", user_files)
 full_vo = ""
 slides_out = []
 
