@@ -20,6 +20,16 @@ on:
         options:
           - Dari naskah.txt (Video Panjang)
           - Dari Input Form (4 Slide)
+      teks_otomatis:
+        description: 'Tampilan Teks Animasi'
+        type: choice
+        required: true
+        default: 'Subtitle Otomatis + Teks Besar Tengah'
+        options:
+          - Subtitle Otomatis + Teks Besar Tengah
+          - Hanya Teks Besar Tengah
+          - Hanya Subtitle Otomatis
+          - Tanpa Teks
       suara:
         description: 'Sumber Suara Narasi'
         type: choice
@@ -34,10 +44,10 @@ on:
         description: 'Musik Latar Belakang'
         type: choice
         required: true
-        default: 'Tanpa Musik (Hanya Voiceover)'
+        default: 'Musik Pelan (Otomatis)'
         options:
-          - Tanpa Musik (Hanya Voiceover)
           - Musik Pelan (Otomatis)
+          - Tanpa Musik (Hanya Voiceover)
       pexels_api_key:
         description: 'Pexels API Key (Opsional - untuk video stok otomatis)'
         required: false
@@ -47,7 +57,7 @@ on:
         required: false
         default: 'RISET & TEKNOLOGI AI'
       warnaAksen:
-        description: 'Warna Aksen (Hex, misal #38bdf8 biru)'
+        description: 'Warna Aksen (Hex, misal #38bdf8 biru atau #facc15 kuning)'
         required: true
         default: '#38bdf8'
       slide1_judul:
@@ -114,11 +124,12 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install edge-tts gTTS mutagen
+          .venv/bin/pip install edge-tts gTTS mutagen faster-whisper
 
       - name: Siapkan gambar, musik & suara
         env:
           SUMBER_MATERI: ${{ inputs.sumber_materi }}
+          TEKS_MODE: ${{ inputs.teks_otomatis }}
           MUSIK_LATAR: ${{ inputs.musik_latar }}
           PEXELS_KEY: ${{ inputs.pexels_api_key }}
           SUARA: ${{ inputs.suara }}
