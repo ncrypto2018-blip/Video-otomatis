@@ -1,403 +1,223 @@
-import asyncio
-import json
-import math
-import os
-import re
-import shutil
-import subprocess
-import urllib.parse
-import urllib.request
-import edge_tts
-from gtts import gTTS
-from mutagen.mp3 import MP3
+import React from 'react';
+import {
+  AbsoluteFill,
+  Img,
+  Series,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import { Audio, Video } from '@remotion/media';
 
-os.makedirs("public", exist_ok=True)
+export type SlideItem = {
+  judul: string;
+  isi: string;
+  kataKunci?: string;
+  bg: string;
+  vo: string;
+  durationInFrames: number;
+};
 
-FALLBACK_IMAGE_URLS = [
-    "https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1660069243831-c441309929e2?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80",
-]
+export type VideoProps = {
+  kategori: string;
+  warnaAksen: string;
+  bgm: string;
+  fullVo: string;
+  slides: SlideItem[];
+};
 
-MUSIC_URLS = [
-    "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Inspired.mp3",
-    "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Heartwarming.mp3",
-]
+const SlideView: React.FC<{
+  slide: SlideItem;
+  index: number;
+  warnaAksen: string;
+}> = ({ slide, index, warnaAksen }) => {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const isVertical = height > width;
+  const dur = slide.durationInFrames || 120;
 
-AUDIO_EXTS = (".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac", ".3gp", ".amr", ".mp4", ".webm")
-VIDEO_EXTS = (".mp4", ".mov", ".webm", ".m4v")
-IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
+  // Variasi 4 arah gerakan kamera agar gambar statis tidak terasa kaku
+  const mode = index % 4;
+  const zoom =
+    mode === 0 || mode === 2
+      ? interpolate(frame, [0, dur], [1.02, 1.15], { extrapolateRight: 'clamp' })
+      : interpolate(frame, [0, dur], [1.15, 1.02], { extrapolateRight: 'clamp' });
 
-def download_file(url, dest, min_bytes=5000):
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = resp.read()
-        if len(data) >= min_bytes:
-            with open(dest, "wb") as f:
-                f.write(data)
-            return True
-    except Exception as e:
-        print(f"Gagal download {url}: {e}")
-    return False
+  const panX =
+    mode === 0
+      ? interpolate(frame, [0, dur], [-20, 12], { extrapolateRight: 'clamp' })
+      : mode === 1
+        ? interpolate(frame, [0, dur], [20, -12], { extrapolateRight: 'clamp' })
+        : 0;
 
-def search_pexels_video(query, api_key, dest_mp4):
-    if not api_key or not query:
-        return False
-    try:
-        q = urllib.parse.quote(query)
-        url = f"https://api.pexels.com/videos/search?query={q}&orientation=landscape&per_page=3"
-        req = urllib.request.Request(url, headers={"Authorization": api_key, "User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        for vid in data.get("videos", []):
-            files = sorted(
-                vid.get("video_files", []),
-                key=lambda x: abs((x.get("width") or 0) - 1280),
-            )
-            for vf in files:
-                link = vf.get("link")
-                if link and link.endswith(".mp4"):
-                    tmp_raw = dest_mp4 + ".raw.mp4"
-                    if download_file(link, tmp_raw, min_bytes=30000):
-                        ok = prepare_video_file(tmp_raw, dest_mp4)
-                        if os.path.exists(tmp_raw):
-                            os.remove(tmp_raw)
-                        if ok:
-                            return True
-    except Exception as e:
-        print(f"Pexels video error ({query}): {e}")
-    return False
+  const panY =
+    mode === 2
+      ? interpolate(frame, [0, dur], [14, -14], { extrapolateRight: 'clamp' })
+      : mode === 3
+        ? interpolate(frame, [0, dur], [-14, 14], { extrapolateRight: 'clamp' })
+        : 0;
 
-def prepare_video_file(src_path, dest_mp4):
-    try:
-        res = subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", src_path,
-                "-an", "-vf", "scale='min(1920,iw)':-2",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "23",
-                "-pix_fmt", "yuv420p", "-movflags", "+faststart", dest_mp4
-            ],
-            capture_output=True,
-            text=True,
+  // Transisi fade-to-black halus antar adegan
+  const enterOpacity = interpolate(frame, [0, 12], [0, 1], {
+    extrapolateRight: 'clamp',
+  });
+  const exitOpacity = interpolate(frame, [dur - 12, dur], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const slideOpacity = Math.min(enterOpacity, exitOpacity);
+
+  // Teks kata kunci hanya muncul jika KATA_KUNCI di naskah.txt diisi
+  const keyword = (slide.kataKunci ?? '').trim();
+  const hasKeyword = keyword.length > 0;
+  const hasStat = /\d/.test(keyword) && keyword.includes('%');
+
+  const kwEnter = spring({
+    frame: Math.max(0, frame - 10),
+    fps,
+    config: { damping: 16, stiffness: 120, overshootClamping: true },
+  });
+  const kwOutStart = Math.max(36, Math.round(dur * 0.78));
+  const kwExit = interpolate(
+    frame,
+    [kwOutStart, Math.min(dur - 8, kwOutStart + 16)],
+    [1, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+  const kwOpacity = kwEnter * kwExit;
+  const kwTranslateY = interpolate(kwEnter, [0, 1], [24, 0]);
+
+  const isVideo = /\.(mp4|webm|mov|m4v)$/i.test(slide.bg || '');
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: '#020617',
+        color: 'white',
+        fontFamily: 'sans-serif',
+        opacity: slideOpacity,
+      }}
+    >
+      {slide.bg ? (
+        isVideo ? (
+          <Video
+            src={staticFile(slide.bg)}
+            muted
+            loop
+            style={{
+              position: 'absolute',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: 'brightness(0.55) contrast(1.18) saturate(0.72)',
+            }}
+          />
+        ) : (
+          <Img
+            src={staticFile(slide.bg)}
+            style={{
+              position: 'absolute',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
+              filter: 'brightness(0.55) contrast(1.18) saturate(0.72)',
+            }}
+          />
         )
-        if res.returncode == 0 and os.path.exists(dest_mp4) and os.path.getsize(dest_mp4) > 10000:
-            return True
-        print(f"ffmpeg video error {src_path}: {res.stderr}")
-    except Exception as e:
-        print(f"Video convert error {src_path}: {e}")
-    if src_path.lower().endswith(".mp4") and os.path.exists(src_path):
-        shutil.copyfile(src_path, dest_mp4)
-        return True
-    return False
+      ) : null}
 
-def find_user_media_for_slide(idx):
-    if not os.path.isdir("media"):
-        return None
-    pattern = re.compile(rf"^(?:slide[_-]?)?0*{idx+1}(?:$|[_\-\s.])")
-    for fname in sorted(os.listdir("media")):
-        full = os.path.join("media", fname)
-        if not os.path.isfile(full):
-            continue
-        stem, ext = os.path.splitext(fname)
-        if ext.lower() not in (VIDEO_EXTS + IMAGE_EXTS):
-            continue
-        if pattern.match(stem.lower()):
-            return full
-    return None
+      {/* Vignette & nuansa gelap dokumenter */}
+      <AbsoluteFill
+        style={{
+          background:
+            'radial-gradient(circle at center, rgba(2,6,23,0.10) 25%, rgba(2,6,23,0.88) 100%)',
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.15) 45%, rgba(2,6,23,0.86) 100%)',
+        }}
+      />
 
-def convert_to_mp3(src_path, dest_path):
-    try:
-        res = subprocess.run(
-            ["ffmpeg", "-y", "-i", src_path, "-vn", "-acodec", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "192k", dest_path],
-            capture_output=True,
-            text=True,
-        )
-        if res.returncode == 0 and os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
-            return True
-        print(f"ffmpeg gagal konversi {src_path}: {res.stderr}")
-    except Exception as e:
-        print(f"ffmpeg error untuk {src_path}: {e}")
+      {slide.vo ? <Audio src={staticFile(slide.vo)} volume={1} /> : null}
 
-    if src_path.lower().endswith(".mp3") and os.path.exists(src_path) and os.path.getsize(src_path) > 1000:
-        try:
-            shutil.copyfile(src_path, dest_path)
-            return True
-        except Exception:
-            pass
-    return False
+      {hasKeyword ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: isVertical ? 48 : 110,
+            right: isVertical ? 48 : 110,
+            bottom: isVertical ? 170 : 105,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            opacity: kwOpacity,
+            transform: `translateY(${kwTranslateY}px)`,
+          }}
+        >
+          <div
+            style={{
+              fontSize: hasStat
+                ? isVertical
+                  ? 76
+                  : 86
+                : isVertical
+                  ? 54
+                  : 64,
+              fontWeight: 900,
+              letterSpacing: 4,
+              textTransform: 'uppercase',
+              textAlign: 'center',
+              color: hasStat ? warnaAksen : '#f8fafc',
+              textShadow:
+                '0 6px 28px rgba(0,0,0,0.95), 0 2px 8px rgba(0,0,0,0.9)',
+              lineHeight: 1.15,
+            }}
+          >
+            {keyword}
+          </div>
+        </div>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
 
-def merge_mp3_files(part_paths, dest_path):
-    if len(part_paths) == 1:
-        shutil.copyfile(part_paths[0], dest_path)
-        return True
-    inputs = []
-    filter_parts = []
-    for i, p in enumerate(part_paths):
-        inputs.extend(["-i", p])
-        filter_parts.append(f"[{i}:a]")
-    filter_str = "".join(filter_parts) + f"concat=n={len(part_paths)}:v=0:a=1[outa]"
-    try:
-        res = subprocess.run(
-            ["ffmpeg", "-y", *inputs, "-filter_complex", filter_str, "-map", "[outa]", "-acodec", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "192k", dest_path],
-            capture_output=True,
-            text=True,
-        )
-        if res.returncode == 0 and os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
-            return True
-        print(f"ffmpeg gagal gabung audio: {res.stderr}")
-    except Exception as e:
-        print(f"Error gabung audio: {e}")
-    return False
+export const MyVideo: React.FC<VideoProps> = ({
+  bgm,
+  fullVo,
+  slides,
+  warnaAksen,
+}) => {
+  const hasVoice = Boolean(fullVo || slides.some((s) => Boolean(s.vo)));
 
-def list_user_audio():
-    if not os.path.isdir("audio"):
-        return []
-    return [
-        f for f in sorted(os.listdir("audio"))
-        if os.path.isfile(os.path.join("audio", f)) and f.lower().endswith(AUDIO_EXTS)
-    ]
-
-def load_slides_from_naskah(path="naskah.txt"):
-    if not os.path.exists(path):
-        return []
-    with open(path, "r", encoding="utf-8") as f:
-        text = f.read()
-
-    blocks = [b.strip() for b in text.split("=== SLIDE ===") if b.strip()]
-    parsed = []
-    for b in blocks:
-        judul = ""
-        isi = ""
-        kata_kunci = None
-        keyword = ""
-        url = ""
-        bagian = 1
-        bobot = None
-        for line in b.splitlines():
-            s = line.strip()
-            up = s.upper()
-            if up.startswith("KATA_KUNCI:"):
-                kata_kunci = s.split(":", 1)[1].strip()
-            elif up.startswith("JUDUL:"):
-                judul = s.split(":", 1)[1].strip()
-            elif up.startswith("ISI:"):
-                isi = s.split(":", 1)[1].strip()
-            elif up.startswith("KEYWORD:"):
-                keyword = s.split(":", 1)[1].strip()
-            elif up.startswith("URL:"):
-                url = s.split(":", 1)[1].strip()
-            elif up.startswith("BAGIAN:"):
-                try:
-                    bagian = int(s.split(":", 1)[1].strip())
-                except ValueError:
-                    bagian = 1
-            elif up.startswith("BOBOT:"):
-                try:
-                    bobot = max(3, int(s.split(":", 1)[1].strip()))
-                except ValueError:
-                    bobot = None
-        if kata_kunci is None:
-            kata_kunci = judul
-        if bobot is None:
-            bobot = max(3, len(f"{kata_kunci} {judul} {isi}".split()))
-        parsed.append({
-            "judul": judul,
-            "isi": isi,
-            "kataKunci": kata_kunci,
-            "keyword": keyword,
-            "url": url,
-            "bagian": bagian,
-            "bobot": bobot,
-        })
-    return parsed
-
-def distribute_frames(total_frames, weights):
-    w_sum = max(1, sum(weights))
-    durs = [max(60, round(total_frames * w / w_sum)) for w in weights]
-    diff = total_frames - sum(durs)
-    durs[-1] = max(60, durs[-1] + diff)
-    return durs
-
-bgm_file = ""
-for m_url in MUSIC_URLS:
-    if download_file(m_url, "public/bgm.mp3", min_bytes=20000):
-        bgm_file = "bgm.mp3"
-        break
-
-sumber_materi = os.environ.get("SUMBER_MATERI", "Dari naskah.txt (Video Panjang)")
-pexels_key = os.environ.get("PEXELS_KEY", "").strip()
-raw_slides = []
-
-if sumber_materi == "Dari naskah.txt (Video Panjang)":
-    raw_slides = load_slides_from_naskah("naskah.txt")
-
-if not raw_slides:
-    for idx in range(1, 5):
-        j = os.environ.get(f"S{idx}_JUDUL", "").strip()
-        i = os.environ.get(f"S{idx}_ISI", "").strip()
-        if j or i:
-            raw_slides.append({
-                "judul": j,
-                "isi": i,
-                "kataKunci": j,
-                "keyword": "",
-                "url": "",
-                "bagian": 1,
-                "bobot": max(3, len(f"{j} {i}".split())),
-            })
-
-suara_choice = os.environ.get("SUARA", "Suara Sendiri (1 File Utuh)")
-user_files = list_user_audio()
-print(f"Jumlah slide: {len(raw_slides)} | File audio ditemukan: {user_files}")
-full_vo = ""
-slides_out = []
-
-bg_files = []
-for idx, s in enumerate(raw_slides):
-    chosen_bg = ""
-    # 1. Cek media/ milik user (01.mp4, 02.jpg, dst)
-    local_media = find_user_media_for_slide(idx)
-    if local_media:
-        ext = os.path.splitext(local_media)[1].lower()
-        if ext in VIDEO_EXTS:
-            dest_mp4 = f"public/bg_{idx}.mp4"
-            if prepare_video_file(local_media, dest_mp4):
-                chosen_bg = f"bg_{idx}.mp4"
-        else:
-            dest_img = f"public/bg_{idx}{ext}"
-            shutil.copyfile(local_media, dest_img)
-            chosen_bg = f"bg_{idx}{ext}"
-
-    # 2. Jika belum ada, cek Pexels API untuk video asli
-    if not chosen_bg and pexels_key and s.get("keyword"):
-        dest_mp4 = f"public/bg_{idx}.mp4"
-        if search_pexels_video(s["keyword"], pexels_key, dest_mp4):
-            chosen_bg = f"bg_{idx}.mp4"
-
-    # 3. Fallback ke gambar HD tema gelap dari naskah.txt / daftar default
-    if not chosen_bg:
-        img_url = s.get("url") or FALLBACK_IMAGE_URLS[idx % len(FALLBACK_IMAGE_URLS)]
-        dest_img = f"public/bg_{idx}.jpg"
-        if download_file(img_url, dest_img, min_bytes=5000):
-            chosen_bg = f"bg_{idx}.jpg"
-
-    bg_files.append(chosen_bg)
-
-if suara_choice == "Suara Sendiri (1 File Utuh)":
-    durations = [150 for _ in raw_slides]
-    if user_files:
-        part_paths = []
-        part_durs = []
-        for idx, fname in enumerate(user_files):
-            src = os.path.join("audio", fname)
-            tmp_mp3 = f"public/_part_{idx}.mp3"
-            if convert_to_mp3(src, tmp_mp3):
-                try:
-                    d = MP3(tmp_mp3).info.length
-                    part_paths.append(tmp_mp3)
-                    part_durs.append(d)
-                except Exception as e:
-                    print(f"Error baca durasi {fname}: {e}")
-
-        if part_paths and merge_mp3_files(part_paths, "public/vo_full.mp3"):
-            full_vo = "vo_full.mp3"
-            unique_parts = []
-            for s in raw_slides:
-                if s["bagian"] not in unique_parts:
-                    unique_parts.append(s["bagian"])
-
-            if len(part_durs) == len(unique_parts) and len(unique_parts) > 1:
-                durations = [0] * len(raw_slides)
-                for p_idx, part_id in enumerate(unique_parts):
-                    extra = 0.5 if p_idx == len(unique_parts) - 1 else 0.0
-                    p_frames = max(60, math.ceil((part_durs[p_idx] + extra) * 30))
-                    indices = [i for i, s in enumerate(raw_slides) if s["bagian"] == part_id]
-                    w = [raw_slides[i]["bobot"] for i in indices]
-                    d_list = distribute_frames(p_frames, w)
-                    for i, d_val in zip(indices, d_list):
-                        durations[i] = d_val
-                print(f"Pakai {len(part_paths)} file audio tersinkron per bagian: {part_durs}")
-            else:
-                total_dur = MP3("public/vo_full.mp3").info.length
-                total_frames = max(120, math.ceil((total_dur + 0.5) * 30))
-                durations = distribute_frames(total_frames, [s["bobot"] for s in raw_slides])
-                print(f"Pakai suara utuh ({total_dur:.1f}s) untuk {len(raw_slides)} slide")
-
-        for p in part_paths:
-            if os.path.exists(p):
-                os.remove(p)
-
-    for idx, s in enumerate(raw_slides):
-        slides_out.append({
-            "judul": s["judul"],
-            "isi": s["isi"],
-            "kataKunci": s["kataKunci"],
-            "bg": bg_files[idx],
-            "vo": "",
-            "durationInFrames": durations[idx],
-        })
-
-else:
-    voice_map = {
-        "AI Wanita (Gadis)": "id-ID-GadisNeural",
-        "AI Pria (Ardi)": "id-ID-ArdiNeural",
-    }
-    selected_voice = voice_map.get(suara_choice)
-
-    async def make_edge_tts(text, voice, out_path):
-        communicate = edge_tts.Communicate(text, voice)
-        await communicate.save(out_path)
-
-    for idx, s in enumerate(raw_slides):
-        vo_name = ""
-        dur_frames = 150
-        narration = f"{s['judul']}. {s['isi']}".strip()
-        if selected_voice and narration:
-            vo_path = f"public/vo_{idx}.mp3"
-            ok = False
-            try:
-                asyncio.run(make_edge_tts(narration, selected_voice, vo_path))
-                if os.path.exists(vo_path) and os.path.getsize(vo_path) > 1000:
-                    ok = True
-            except Exception:
-                pass
-            if not ok:
-                try:
-                    gTTS(text=narration, lang="id").save(vo_path)
-                    if os.path.exists(vo_path) and os.path.getsize(vo_path) > 1000:
-                        ok = True
-                except Exception:
-                    pass
-            if ok:
-                try:
-                    dur = MP3(vo_path).info.length
-                    dur_frames = max(90, math.ceil((dur + 0.6) * 30))
-                    vo_name = f"vo_{idx}.mp3"
-                except Exception:
-                    pass
-
-        slides_out.append({
-            "judul": s["judul"],
-            "isi": s["isi"],
-            "kataKunci": s["kataKunci"],
-            "bg": bg_files[idx],
-            "vo": vo_name,
-            "durationInFrames": dur_frames,
-        })
-
-props = {
-    "kategori": os.environ.get("KATEGORI", "RISET & TEKNOLOGI AI"),
-    "warnaAksen": os.environ.get("WARNA", "#38bdf8"),
-    "bgm": bgm_file,
-    "fullVo": full_vo,
-    "slides": slides_out,
-}
-
-with open("props.json", "w", encoding="utf-8") as f:
-    json.dump(props, f, ensure_ascii=False, indent=2)
-
-print("Props siap:", json.dumps(props, ensure_ascii=False))
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#020617' }}>
+      {bgm ? (
+        <Audio
+          src={staticFile(bgm)}
+          volume={hasVoice ? 0.05 : 0.14}
+          loop
+        />
+      ) : null}
+      {fullVo ? <Audio src={staticFile(fullVo)} volume={1} /> : null}
+      <Series>
+        {slides.map((slide, index) => (
+          <Series.Sequence
+            key={index}
+            durationInFrames={slide.durationInFrames || 120}
+          >
+            <SlideView
+              slide={slide}
+              index={index}
+              warnaAksen={warnaAksen || '#38bdf8'}
+            />
+          </Series.Sequence>
+        ))}
+      </Series>
+    </AbsoluteFill>
+  );
+};
