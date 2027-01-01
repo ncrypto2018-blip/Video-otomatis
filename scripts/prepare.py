@@ -31,6 +31,41 @@ AUDIO_EXTS = (".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac", ".3gp", ".amr", "
 VIDEO_EXTS = (".mp4", ".mov", ".webm", ".m4v")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
+def make_sfx_sounds():
+    stabilo_name = ""
+    pop_name = ""
+    try:
+        # Suara gesekan spidol/stabilo di atas kertas ("shhhk!")
+        res1 = subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi",
+                "-i", "anoisesrc=color=pink:duration=0.40:sample_rate=44100",
+                "-af", "highpass=f=1200,lowpass=f=4800,afade=t=in:ss=0:d=0.04,afade=t=out:st=0.14:d=0.26,volume=2.0",
+                "-acodec", "libmp3lame", "-b:a", "192k", "public/sfx_stabilo.mp3",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res1.returncode == 0 and os.path.exists("public/sfx_stabilo.mp3"):
+            stabilo_name = "sfx_stabilo.mp3"
+
+        # Suara pop halus saat kartu masuk
+        res2 = subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi",
+                "-i", "anoisesrc=color=brown:duration=0.18:sample_rate=44100",
+                "-af", "lowpass=f=750,afade=t=in:ss=0:d=0.02,afade=t=out:st=0.05:d=0.13,volume=2.0",
+                "-acodec", "libmp3lame", "-b:a", "192k", "public/sfx_pop.mp3",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res2.returncode == 0 and os.path.exists("public/sfx_pop.mp3"):
+            pop_name = "sfx_pop.mp3"
+    except Exception as e:
+        print(f"SFX gagal dibuat: {e}")
+    return stabilo_name, pop_name
+
 def download_file(url, dest, min_bytes=5000):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -178,6 +213,8 @@ def load_slides_from_naskah(path="naskah.txt"):
         url = ""
         bagian = 1
         bobot = 10.0
+        muncul_detik = 0.25
+        sorot_detik = []
         for line in b.splitlines():
             s = line.strip()
             up = s.upper()
@@ -203,11 +240,27 @@ def load_slides_from_naskah(path="naskah.txt"):
                     bobot = max(2.0, float(s.split(":", 1)[1].strip()))
                 except ValueError:
                     bobot = 10.0
+            elif up.startswith("MUNCUL_DETIK:"):
+                try:
+                    muncul_detik = max(0.0, float(s.split(":", 1)[1].strip()))
+                except ValueError:
+                    muncul_detik = 0.25
+            elif up.startswith("SOROT_DETIK:"):
+                raw_nums = s.split(":", 1)[1].strip()
+                for part_n in raw_nums.split(","):
+                    part_n = part_n.strip()
+                    if part_n:
+                        try:
+                            sorot_detik.append(max(0.0, float(part_n)))
+                        except ValueError:
+                            pass
         parsed.append({
             "judul": judul,
             "isi": isi,
             "teksTengah": teks_tengah,
             "subTengah": sub_tengah,
+            "munculDetik": muncul_detik,
+            "sorotDetik": sorot_detik,
             "keyword": keyword,
             "url": url,
             "bagian": bagian,
@@ -252,7 +305,7 @@ def generate_word_captions(audio_path, offset_sec=0.0, prompt_hint="", model_obj
                 })
 
         buf = []
-        for idx, w in enumerate(words):
+        for w in words:
             gap = (w["start"] - buf[-1]["end"]) if buf else 0.0
             if buf and (len(buf) >= 4 or gap > 0.55):
                 groups.append({
@@ -269,7 +322,6 @@ def generate_word_captions(audio_path, offset_sec=0.0, prompt_hint="", model_obj
                 })
                 buf = []
             buf.append(w)
-            # Pecah di tanda baca jika sudah cukup kata
             if len(buf) >= 2 and w["text"][-1:] in (".", "?", "!", ","):
                 groups.append({
                     "startFrame": max(0, round(buf[0]["start"] * 30)),
@@ -302,6 +354,9 @@ def generate_word_captions(audio_path, offset_sec=0.0, prompt_hint="", model_obj
         print(f"Whisper subtitle dilewati karena error: {e}")
     return groups, model_obj
 
+sfx_stabilo, sfx_pop = make_sfx_sounds()
+print(f"SFX siap -> stabilo: {sfx_stabilo}, pop: {sfx_pop}")
+
 musik_choice = os.environ.get("MUSIK_LATAR", "Musik Pelan (Otomatis)")
 bgm_file = ""
 if musik_choice != "Tanpa Musik (Hanya Voiceover)":
@@ -331,6 +386,8 @@ if not raw_slides:
                 "isi": i,
                 "teksTengah": j,
                 "subTengah": "",
+                "munculDetik": 0.25,
+                "sorotDetik": [],
                 "keyword": "",
                 "url": "",
                 "bagian": 1,
@@ -385,11 +442,10 @@ for idx, s in enumerate(raw_slides):
         if download_file(fb_url, dest_img, min_bytes=5000):
             chosen_bg = f"bg_{idx}.jpg"
 
-    print(f"Slide {idx+1}: {chosen_bg}")
     bg_files.append(chosen_bg)
 
 prompt_terms = ", ".join(
-    [s["teksTengah"] for s in raw_slides if s.get("teksTengah")]
+    [s["teksTengah"].replace("==", "") for s in raw_slides if s.get("teksTengah")]
     + ["Anthropic", "Claude 3 Sonnet", "Golden Gate", "Sparse Autoencoders", "Circuit Tracing", "Apollo Research", "Linear Probes", "LLaMA", "Sleeper Agent", "Azdi Kerlly"]
 )
 
@@ -426,17 +482,13 @@ if suara_choice == "Suara Sendiri (1 File Utuh)":
                     d_list = distribute_frames(p_frames, w)
                     for i, d_val in zip(indices, d_list):
                         durations[i] = d_val
-                print(f"Pakai {len(part_paths)} file audio tersinkron per bagian: {part_durs}")
             else:
                 total_dur = MP3("public/vo_full.mp3").info.length
                 total_frames = max(120, math.ceil((total_dur + 0.5) * 30))
                 durations = distribute_frames(total_frames, [s["bobot"] for s in raw_slides])
-                print(f"Pakai suara utuh ({total_dur:.1f}s) untuk {len(raw_slides)} slide")
 
             if show_subs:
-                print("Membuat subtitle otomatis dengan Whisper...")
                 captions_out, _ = generate_word_captions("public/vo_full.mp3", 0.0, prompt_terms)
-                print(f"Jumlah grup subtitle dibuat: {len(captions_out)}")
 
         for p in part_paths:
             if os.path.exists(p):
@@ -448,6 +500,8 @@ if suara_choice == "Suara Sendiri (1 File Utuh)":
             "isi": s["isi"],
             "teksTengah": s["teksTengah"] if show_center else "",
             "subTengah": s["subTengah"] if show_center else "",
+            "munculDetik": s["munculDetik"],
+            "sorotDetik": s["sorotDetik"],
             "bg": bg_files[idx],
             "vo": "",
             "durationInFrames": durations[idx],
@@ -504,6 +558,8 @@ else:
             "isi": s["isi"],
             "teksTengah": s["teksTengah"] if show_center else "",
             "subTengah": s["subTengah"] if show_center else "",
+            "munculDetik": s["munculDetik"],
+            "sorotDetik": s["sorotDetik"],
             "bg": bg_files[idx],
             "vo": vo_name,
             "durationInFrames": dur_frames,
@@ -512,9 +568,11 @@ else:
 
 props = {
     "kategori": os.environ.get("KATEGORI", "RISET & TEKNOLOGI AI"),
-    "warnaAksen": os.environ.get("WARNA", "#38bdf8"),
+    "warnaAksen": os.environ.get("WARNA", "#facc15"),
     "bgm": bgm_file,
     "fullVo": full_vo,
+    "sfxStabilo": sfx_stabilo,
+    "sfxPop": sfx_pop,
     "captions": captions_out,
     "slides": slides_out,
 }
@@ -522,4 +580,4 @@ props = {
 with open("props.json", "w", encoding="utf-8") as f:
     json.dump(props, f, ensure_ascii=False, indent=2)
 
-print("Props siap! Total slide:", len(slides_out), "| Total grup subtitle:", len(captions_out))
+print("Props siap! Slide:", len(slides_out), "| Subtitle grup:", len(captions_out))
