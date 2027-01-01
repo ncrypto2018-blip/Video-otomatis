@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Img,
+  Sequence,
   Series,
   interpolate,
   spring,
@@ -29,6 +30,8 @@ export type SlideItem = {
   kataKunci?: string;
   teksTengah?: string;
   subTengah?: string;
+  munculDetik?: number;
+  sorotDetik?: number[];
   bg: string;
   vo: string;
   durationInFrames: number;
@@ -39,6 +42,8 @@ export type VideoProps = {
   warnaAksen: string;
   bgm: string;
   fullVo: string;
+  sfxStabilo?: string;
+  sfxPop?: string;
   captions?: CaptionGroup[];
   slides: SlideItem[];
 };
@@ -47,7 +52,9 @@ const SlideView: React.FC<{
   slide: SlideItem;
   index: number;
   warnaAksen: string;
-}> = ({ slide, index, warnaAksen }) => {
+  sfxStabilo: string;
+  sfxPop: string;
+}> = ({ slide, index, warnaAksen, sfxStabilo, sfxPop }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const isVertical = height > width;
@@ -83,33 +90,56 @@ const SlideView: React.FC<{
   });
   const slideOpacity = Math.min(enterOpacity, exitOpacity);
 
-  // Kartu Tulisan Khusus + Sorotan Stabilo
+  // Waktu kemunculan kartu (pas saat kalimat diucapkan)
   const centerText = (slide.teksTengah ?? slide.kataKunci ?? '').trim();
   const subCenter = (slide.subTengah ?? '').trim();
   const hasCenter = centerText.length > 0;
 
-  const cEnter = spring({
-    frame: Math.max(0, frame - 6),
-    fps,
-    config: { damping: 15, stiffness: 130, overshootClamping: true },
-  });
-  const cOutStart = Math.max(60, Math.min(dur - 20, Math.round(dur * 0.78)));
+  const cardDelay = Math.max(
+    0,
+    Math.min(dur - 36, Math.round((slide.munculDetik ?? 0.25) * 30))
+  );
+  const cEnter =
+    frame < cardDelay
+      ? 0
+      : spring({
+          frame: frame - cardDelay,
+          fps,
+          config: { damping: 15, stiffness: 135, overshootClamping: true },
+        });
+  const cOutStart = Math.max(cardDelay + 34, dur - 18);
   const cExit = interpolate(
     frame,
-    [cOutStart, Math.min(dur - 6, cOutStart + 16)],
+    [cOutStart, Math.min(dur - 5, cOutStart + 14)],
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
   const cOpacity = cEnter * cExit;
   const cScale = interpolate(cEnter, [0, 1], [0.92, 1]);
-  const cTranslateY = interpolate(cEnter, [0, 1], [28, 0]);
+  const cTranslateY = interpolate(cEnter, [0, 1], [26, 0]);
 
   const isVideo = /\.(mp4|webm|mov|m4v)$/i.test(slide.bg || '');
 
-  // Pecah teks untuk mendeteksi ==bagian yang disorot stabilo==
+  // Hitung frame mulai setiap sorotan stabilo agar sinkron dengan suara + SFX
   const parts = centerText.split(/(==[^=]+==)/g).filter(Boolean);
-  let hlCounter = 0;
+  const hlStartFrames: number[] = [];
+  let hlCount = 0;
+  for (const part of parts) {
+    if (part.startsWith('==') && part.endsWith('==')) {
+      const idxHl = hlCount++;
+      const customSec =
+        slide.sorotDetik && slide.sorotDetik[idxHl] !== undefined
+          ? slide.sorotDetik[idxHl]
+          : (slide.munculDetik ?? 0.25) + 0.45 + idxHl * 0.7;
+      const startF = Math.max(
+        cardDelay + 5,
+        Math.min(dur - 20, Math.round(customSec * 30))
+      );
+      hlStartFrames.push(startF);
+    }
+  }
 
+  let hlRenderIdx = 0;
   const textFontSize = isVertical ? 40 : 48;
 
   return (
@@ -165,8 +195,24 @@ const SlideView: React.FC<{
 
       {slide.vo ? <Audio src={staticFile(slide.vo)} volume={1} /> : null}
 
-      {/* Kartu Dokumen Tulisan + Efek Stabilo di Tengah Layar */}
-      {hasCenter ? (
+      {/* SFX Pop halus saat kartu muncul */}
+      {hasCenter && sfxPop ? (
+        <Sequence from={cardDelay} durationInFrames={10}>
+          <Audio src={staticFile(sfxPop)} volume={0.35} />
+        </Sequence>
+      ) : null}
+
+      {/* SFX Coretan Stabilo tepat saat kata disorot kuning */}
+      {hasCenter && sfxStabilo
+        ? hlStartFrames.map((hlF, sIdx) => (
+            <Sequence key={`sfx-${sIdx}`} from={hlF} durationInFrames={15}>
+              <Audio src={staticFile(sfxStabilo)} volume={0.5} />
+            </Sequence>
+          ))
+        : null}
+
+      {/* Kartu Dokumen + Efek Stabilo */}
+      {hasCenter && frame >= cardDelay ? (
         <AbsoluteFill
           style={{
             justifyContent: 'center',
@@ -178,7 +224,7 @@ const SlideView: React.FC<{
             style={{
               maxWidth: isVertical ? 940 : 1340,
               boxSizing: 'border-box',
-              backgroundColor: 'rgba(10, 15, 30, 0.80)',
+              backgroundColor: 'rgba(10, 15, 30, 0.82)',
               border: '1.5px solid rgba(255, 255, 255, 0.14)',
               borderTop: `4px solid ${warnaAksen}`,
               borderRadius: 24,
@@ -221,11 +267,10 @@ const SlideView: React.FC<{
               {parts.map((part, pIdx) => {
                 if (part.startsWith('==') && part.endsWith('==')) {
                   const phrase = part.slice(2, -2).trim();
-                  const myIdx = hlCounter++;
-                  const startF = 16 + myIdx * 18;
+                  const startF = hlStartFrames[hlRenderIdx++] ?? cardDelay + 8;
                   const sweepPct = interpolate(
                     frame,
-                    [startF, startF + 16],
+                    [startF, startF + 14],
                     [0, 100],
                     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
                   );
@@ -267,19 +312,23 @@ const SlideView: React.FC<{
                 }
 
                 const words = part.trim().split(/\s+/).filter(Boolean);
-                return words.map((w, wIdx) => (
-                  <span
-                    key={`${pIdx}-${wIdx}`}
-                    style={{
-                      display: 'inline-block',
-                      fontSize: textFontSize,
-                      fontWeight: 700,
-                      color: '#f1f5f9',
-                    }}
-                  >
-                    {w}
-                  </span>
-                ));
+                return words.map((w, wIdx) => {
+                  const isPunct = /^[.,!?:;]+$/.test(w);
+                  return (
+                    <span
+                      key={`${pIdx}-${wIdx}`}
+                      style={{
+                        display: 'inline-block',
+                        fontSize: textFontSize,
+                        fontWeight: 700,
+                        color: '#f1f5f9',
+                        marginLeft: isPunct ? (isVertical ? -8 : -11) : 0,
+                      }}
+                    >
+                      {w}
+                    </span>
+                  );
+                });
               })}
             </div>
           </div>
@@ -369,6 +418,8 @@ const SubtitleOverlay: React.FC<{
 export const MyVideo: React.FC<VideoProps> = ({
   bgm,
   fullVo,
+  sfxStabilo,
+  sfxPop,
   captions,
   slides,
   warnaAksen,
@@ -392,7 +443,13 @@ export const MyVideo: React.FC<VideoProps> = ({
             key={index}
             durationInFrames={slide.durationInFrames || 120}
           >
-            <SlideView slide={slide} index={index} warnaAksen={accent} />
+            <SlideView
+              slide={slide}
+              index={index}
+              warnaAksen={accent}
+              sfxStabilo={sfxStabilo || ''}
+              sfxPop={sfxPop || ''}
+            />
           </Series.Sequence>
         ))}
       </Series>
