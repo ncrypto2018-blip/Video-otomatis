@@ -40,7 +40,6 @@ const SlideView: React.FC<{
   const isVertical = height > width;
   const dur = slide.durationInFrames || 120;
 
-  // Animasi background zoom & pan
   const zoom = interpolate(frame, [0, dur], [1.0, 1.14], {
     extrapolateRight: 'clamp',
   });
@@ -48,7 +47,6 @@ const SlideView: React.FC<{
     extrapolateRight: 'clamp',
   });
 
-  // Transisi layar masuk/keluar
   const enterOpacity = interpolate(frame, [0, 8], [0, 1], {
     extrapolateRight: 'clamp',
   });
@@ -58,16 +56,13 @@ const SlideView: React.FC<{
   });
   const slideOpacity = Math.min(enterOpacity, 1 - exitProgress);
 
-  // Cahaya latar bergerak
   const orbX = Math.sin(frame / 26) * 55;
   const orbY = Math.cos(frame / 32) * 40;
 
-  // Progress bar atas
   const progressPct = interpolate(frame, [0, dur], [0, 100], {
     extrapolateRight: 'clamp',
   });
 
-  // Animasi Kartu Utama (meluncur dari bawah + efek spring + keluar ke kiri)
   const cardSpring = spring({
     frame: Math.max(0, frame - 4),
     fps,
@@ -88,23 +83,25 @@ const SlideView: React.FC<{
     }) *
     (1 - exitProgress);
 
-  // Deteksi angka persen di judul (misal 50%, 30%, 20%) untuk meteran animasi
-  const pctMatch = slide.judul.match(/(\d+)\s*%/);
+  // Deteksi angka persen (termasuk desimal seperti 99.9% atau 1%)
+  const pctMatch = slide.judul.match(/(\d+(?:[.,]\d+)?)\s*%/);
   const percentTarget = pctMatch
-    ? Math.min(100, Math.max(0, parseInt(pctMatch[1], 10)))
+    ? Math.min(100, Math.max(0, parseFloat(pctMatch[1].replace(',', '.'))))
     : null;
-  const animatedPct =
+  const hasDecimal = pctMatch ? /[.,]/.test(pctMatch[1]) : false;
+  const rawAnimatedPct =
     percentTarget !== null
-      ? Math.round(
-          interpolate(frame, [12, 38], [0, percentTarget], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          })
-        )
+      ? interpolate(frame, [12, 38], [0, percentTarget], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        })
       : 0;
+  const animatedPctText = hasDecimal
+    ? rawAnimatedPct.toFixed(1)
+    : String(Math.round(rawAnimatedPct));
   const meterWidth =
     percentTarget !== null
-      ? interpolate(frame, [12, 40], [0, percentTarget], {
+      ? interpolate(frame, [12, 40], [0, Math.max(3, percentTarget)], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -113,7 +110,6 @@ const SlideView: React.FC<{
           extrapolateRight: 'clamp',
         });
 
-  // Pecah kata judul & isi (filter spasi ganda)
   const judulWords = slide.judul.trim().split(/\s+/).filter(Boolean);
   const isiWords = slide.isi.trim().split(/\s+/).filter(Boolean);
 
@@ -124,13 +120,14 @@ const SlideView: React.FC<{
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  // Animasi sub-kartu penjelasan di dalam kartu utama
   const innerCardSpring = spring({
     frame: Math.max(0, frame - 12),
     fps,
     config: { damping: 15, stiffness: 130, overshootClamping: true },
   });
   const innerCardY = interpolate(innerCardSpring, [0, 1], [36, 0]);
+
+  const slideNumLabel = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
 
   return (
     <AbsoluteFill
@@ -157,7 +154,7 @@ const SlideView: React.FC<{
       <AbsoluteFill
         style={{
           background:
-            'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.85) 55%, rgba(15,23,42,0.96) 100%)',
+            'linear-gradient(180deg, rgba(15,23,42,0.74) 0%, rgba(15,23,42,0.86) 55%, rgba(15,23,42,0.96) 100%)',
         }}
       />
 
@@ -175,7 +172,6 @@ const SlideView: React.FC<{
         }}
       />
 
-      {/* Equalizer dekorasi latar bawah */}
       <div
         style={{
           position: 'absolute',
@@ -211,15 +207,14 @@ const SlideView: React.FC<{
 
       {slide.vo ? <Audio src={staticFile(slide.vo)} volume={1} /> : null}
 
-      {/* Progress bar slide di bagian atas */}
       <div
         style={{
           position: 'absolute',
-          top: isVertical ? 88 : 48,
+          top: isVertical ? 88 : 44,
           left: isVertical ? 60 : 100,
           right: isVertical ? 60 : 100,
           display: 'flex',
-          gap: 12,
+          gap: total > 8 ? 6 : 12,
         }}
       >
         {Array.from({ length: total }).map((_, i) => (
@@ -227,7 +222,7 @@ const SlideView: React.FC<{
             key={i}
             style={{
               flex: 1,
-              height: 9,
+              height: 8,
               borderRadius: 99,
               backgroundColor: 'rgba(255,255,255,0.22)',
               overflow: 'hidden',
@@ -246,23 +241,22 @@ const SlideView: React.FC<{
         ))}
       </div>
 
-      {/* Kontainer Kartu Animasi Utama */}
       <AbsoluteFill
         style={{
           justifyContent: 'center',
           alignItems: 'center',
-          padding: isVertical ? '140px 52px 175px' : '90px 140px 120px',
+          padding: isVertical ? '140px 52px 175px' : '86px 120px 115px',
         }}
       >
         <div
           style={{
-            width: isVertical ? '100%' : '84%',
-            maxWidth: isVertical ? 960 : 1380,
+            width: isVertical ? '100%' : '86%',
+            maxWidth: isVertical ? 960 : 1440,
             boxSizing: 'border-box',
-            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+            backgroundColor: 'rgba(15, 23, 42, 0.80)',
             border: `2px solid ${warnaAksen}80`,
             borderRadius: 40,
-            padding: isVertical ? '48px 40px' : '44px 58px',
+            padding: isVertical ? '48px 40px' : '42px 58px',
             boxShadow: `0 28px 70px rgba(0,0,0,0.55), 0 0 40px ${warnaAksen}22`,
             opacity: cardOpacity,
             transform: `translate(${cardX}px, ${cardY}px) scale(${cardScale}) rotate(${cardRotate}deg)`,
@@ -273,7 +267,6 @@ const SlideView: React.FC<{
             overflow: 'hidden',
           }}
         >
-          {/* Garis aksen atas kartu */}
           <div
             style={{
               position: 'absolute',
@@ -285,14 +278,13 @@ const SlideView: React.FC<{
             }}
           />
 
-          {/* Header Badge di dalam kartu */}
           <div
             style={{
               width: '100%',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: isVertical ? 28 : 22,
+              marginBottom: isVertical ? 28 : 20,
               gap: 12,
             }}
           >
@@ -320,11 +312,10 @@ const SlideView: React.FC<{
                 fontWeight: 700,
               }}
             >
-              0{index + 1} / 0{total}
+              {slideNumLabel}
             </span>
           </div>
 
-          {/* Kartu Mini Persentase / Garis Aksen Animasi */}
           {percentTarget !== null ? (
             <div
               style={{
@@ -333,7 +324,7 @@ const SlideView: React.FC<{
                 border: `1px solid ${warnaAksen}44`,
                 borderRadius: 24,
                 padding: isVertical ? '18px 24px' : '14px 24px',
-                marginBottom: isVertical ? 28 : 22,
+                marginBottom: isVertical ? 28 : 20,
                 boxSizing: 'border-box',
               }}
             >
@@ -353,7 +344,7 @@ const SlideView: React.FC<{
                     letterSpacing: 1.2,
                   }}
                 >
-                  ALOKASI PORSI
+                  DATA RISET
                 </span>
                 <span
                   style={{
@@ -362,7 +353,7 @@ const SlideView: React.FC<{
                     color: warnaAksen,
                   }}
                 >
-                  {animatedPct}%
+                  {animatedPctText}%
                 </span>
               </div>
               <div
@@ -393,20 +384,19 @@ const SlideView: React.FC<{
                 height: 6,
                 borderRadius: 99,
                 backgroundColor: warnaAksen,
-                marginBottom: isVertical ? 28 : 22,
+                marginBottom: isVertical ? 28 : 20,
                 boxShadow: `0 0 14px ${warnaAksen}`,
               }}
             />
           )}
 
-          {/* Judul dengan animasi kata tanpa bertabrakan */}
           <h1
             style={{
-              fontSize: isVertical ? 58 : 64,
+              fontSize: isVertical ? 56 : 60,
               fontWeight: 800,
               textAlign: 'center',
               lineHeight: 1.22,
-              margin: '0 0 30px 0',
+              margin: '0 0 28px 0',
               width: '100%',
               display: 'flex',
               flexWrap: 'wrap',
@@ -437,7 +427,6 @@ const SlideView: React.FC<{
             })}
           </h1>
 
-          {/* Sub-kartu Penjelasan */}
           <div
             style={{
               width: '100%',
@@ -453,7 +442,7 @@ const SlideView: React.FC<{
           >
             <p
               style={{
-                fontSize: isVertical ? 34 : 30,
+                fontSize: isVertical ? 33 : 30,
                 textAlign: 'center',
                 lineHeight: 1.55,
                 margin: 0,
@@ -489,12 +478,11 @@ const SlideView: React.FC<{
         </div>
       </AbsoluteFill>
 
-      {/* Gelombang suara aktif saat ada narasi */}
       {hasVoice ? (
         <div
           style={{
             position: 'absolute',
-            bottom: isVertical ? 90 : 40,
+            bottom: isVertical ? 90 : 38,
             left: 0,
             right: 0,
             display: 'flex',
@@ -539,7 +527,7 @@ export const MyVideo: React.FC<VideoProps> = ({
       {bgm ? (
         <Audio
           src={staticFile(bgm)}
-          volume={hasVoice ? 0.1 : 0.18}
+          volume={hasVoice ? 0.08 : 0.16}
           loop
         />
       ) : null}
