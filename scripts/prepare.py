@@ -14,12 +14,12 @@ from mutagen.mp3 import MP3
 os.makedirs("public", exist_ok=True)
 
 FALLBACK_IMAGE_URLS = [
-    "https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80",
     "https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1660069243831-c441309929e2?auto=format&fit=crop&w=1920&q=80",
-    "https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80",
     "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1752742111841-f490c48aa668?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1750365919878-2735d30fa3d8?auto=format&fit=crop&w=1920&q=80",
 ]
 
 MUSIC_URLS = [
@@ -176,7 +176,7 @@ def load_slides_from_naskah(path="naskah.txt"):
         keyword = ""
         url = ""
         bagian = 1
-        bobot = 15
+        bobot = 10
         for line in b.splitlines():
             s = line.strip()
             up = s.upper()
@@ -195,11 +195,11 @@ def load_slides_from_naskah(path="naskah.txt"):
                     bagian = int(s.split(":", 1)[1].strip())
                 except ValueError:
                     bagian = 1
-            elif up.startswith("BOBOT:"):
+            elif up.startswith("DURASI:") or up.startswith("BOBOT:"):
                 try:
-                    bobot = max(3, int(s.split(":", 1)[1].strip()))
+                    bobot = max(2.0, float(s.split(":", 1)[1].strip()))
                 except ValueError:
-                    bobot = 15
+                    bobot = 10.0
         parsed.append({
             "judul": judul,
             "isi": isi,
@@ -212,7 +212,7 @@ def load_slides_from_naskah(path="naskah.txt"):
     return parsed
 
 def distribute_frames(total_frames, weights):
-    w_sum = max(1, sum(weights))
+    w_sum = max(1.0, sum(weights))
     durs = [max(60, round(total_frames * w / w_sum)) for w in weights]
     diff = total_frames - sum(durs)
     durs[-1] = max(60, durs[-1] + diff)
