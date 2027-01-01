@@ -40,43 +40,97 @@ const SlideView: React.FC<{
   const isVertical = height > width;
   const dur = slide.durationInFrames || 120;
 
+  // Animasi background zoom & pan
   const zoom = interpolate(frame, [0, dur], [1.0, 1.14], {
     extrapolateRight: 'clamp',
   });
-  const panX = interpolate(frame, [0, dur], [index % 2 === 0 ? -12 : 12, 0], {
+  const panX = interpolate(frame, [0, dur], [index % 2 === 0 ? -16 : 16, 0], {
     extrapolateRight: 'clamp',
   });
 
-  const enterOpacity = interpolate(frame, [0, 10], [0, 1], {
+  // Transisi layar masuk/keluar
+  const enterOpacity = interpolate(frame, [0, 8], [0, 1], {
     extrapolateRight: 'clamp',
   });
-  const exitOpacity = interpolate(frame, [dur - 10, dur], [1, 0], {
+  const exitProgress = interpolate(frame, [dur - 12, dur], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const slideOpacity = Math.min(enterOpacity, exitOpacity);
+  const slideOpacity = Math.min(enterOpacity, 1 - exitProgress);
 
-  const orbX = Math.sin(frame / 28) * 55;
-  const orbY = Math.cos(frame / 34) * 40;
+  // Cahaya latar bergerak
+  const orbX = Math.sin(frame / 26) * 55;
+  const orbY = Math.cos(frame / 32) * 40;
 
+  // Progress bar atas
   const progressPct = interpolate(frame, [0, dur], [0, 100], {
     extrapolateRight: 'clamp',
   });
 
-  const judulWords = slide.judul.split(' ');
-  const isiWords = slide.isi.split(' ');
+  // Animasi Kartu Utama (meluncur dari bawah + efek spring + keluar ke kiri)
+  const cardSpring = spring({
+    frame: Math.max(0, frame - 4),
+    fps,
+    config: { damping: 14, stiffness: 120 },
+  });
+  const floatY = Math.sin(frame / 18) * 5;
+  const cardY =
+    interpolate(cardSpring, [0, 1], [150, 0]) - exitProgress * 70 + floatY;
+  const cardX = exitProgress * -110;
+  const cardScale =
+    interpolate(cardSpring, [0, 1], [0.86, 1]) - exitProgress * 0.06;
+  const cardRotate =
+    interpolate(cardSpring, [0, 1], [2.2, 0]) - exitProgress * 2;
+  const cardOpacity =
+    interpolate(frame, [4, 14], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }) *
+    (1 - exitProgress);
+
+  // Deteksi angka persen di judul (misal 50%, 30%, 20%) untuk meteran animasi
+  const pctMatch = slide.judul.match(/(\d+)\s*%/);
+  const percentTarget = pctMatch
+    ? Math.min(100, Math.max(0, parseInt(pctMatch[1], 10)))
+    : null;
+  const animatedPct =
+    percentTarget !== null
+      ? Math.round(
+          interpolate(frame, [12, 38], [0, percentTarget], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          })
+        )
+      : 0;
+  const meterWidth =
+    percentTarget !== null
+      ? interpolate(frame, [12, 40], [0, percentTarget], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        })
+      : interpolate(frame, [10, 32], [0, 100], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        });
+
+  // Pecah kata judul & isi (filter spasi ganda)
+  const judulWords = slide.judul.trim().split(/\s+/).filter(Boolean);
+  const isiWords = slide.isi.trim().split(/\s+/).filter(Boolean);
+
   const activeWordFloat = interpolate(
     frame,
-    [14, Math.max(24, dur - 14)],
+    [16, Math.max(26, dur - 14)],
     [0, isiWords.length],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  const cardScale = spring({
-    frame: Math.max(0, frame - 8),
+  // Animasi sub-kartu penjelasan di dalam kartu utama
+  const innerCardSpring = spring({
+    frame: Math.max(0, frame - 12),
     fps,
-    config: { damping: 14 },
+    config: { damping: 15, stiffness: 130, overshootClamping: true },
   });
+  const innerCardY = interpolate(innerCardSpring, [0, 1], [36, 0]);
 
   return (
     <AbsoluteFill
@@ -103,7 +157,7 @@ const SlideView: React.FC<{
       <AbsoluteFill
         style={{
           background:
-            'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.84) 55%, rgba(15,23,42,0.95) 100%)',
+            'linear-gradient(180deg, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.85) 55%, rgba(15,23,42,0.96) 100%)',
         }}
       />
 
@@ -116,11 +170,12 @@ const SlideView: React.FC<{
           height: isVertical ? 680 : 760,
           marginLeft: isVertical ? -340 : -380,
           borderRadius: '50%',
-          background: `radial-gradient(circle, ${warnaAksen}38 0%, transparent 70%)`,
+          background: `radial-gradient(circle, ${warnaAksen}40 0%, transparent 70%)`,
           transform: `translate(${orbX}px, ${orbY}px)`,
         }}
       />
 
+      {/* Equalizer dekorasi latar bawah */}
       <div
         style={{
           position: 'absolute',
@@ -136,7 +191,9 @@ const SlideView: React.FC<{
       >
         {Array.from({ length: 14 }).map((_, idx) => {
           const barH =
-            28 + Math.abs(Math.sin(frame / 14 + idx * 0.65)) * (isVertical ? 95 : 70);
+            28 +
+            Math.abs(Math.sin(frame / 14 + idx * 0.65)) *
+              (isVertical ? 95 : 70);
           return (
             <div
               key={idx}
@@ -154,6 +211,7 @@ const SlideView: React.FC<{
 
       {slide.vo ? <Audio src={staticFile(slide.vo)} volume={1} /> : null}
 
+      {/* Progress bar slide di bagian atas */}
       <div
         style={{
           position: 'absolute',
@@ -188,136 +246,255 @@ const SlideView: React.FC<{
         ))}
       </div>
 
+      {/* Kontainer Kartu Animasi Utama */}
       <AbsoluteFill
         style={{
           justifyContent: 'center',
           alignItems: 'center',
-          padding: isVertical ? '140px 64px 180px' : '90px 140px 130px',
+          padding: isVertical ? '140px 52px 175px' : '90px 140px 120px',
         }}
       >
         <div
           style={{
+            width: isVertical ? '100%' : '84%',
+            maxWidth: isVertical ? 960 : 1380,
+            boxSizing: 'border-box',
+            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+            border: `2px solid ${warnaAksen}80`,
+            borderRadius: 40,
+            padding: isVertical ? '48px 40px' : '44px 58px',
+            boxShadow: `0 28px 70px rgba(0,0,0,0.55), 0 0 40px ${warnaAksen}22`,
+            opacity: cardOpacity,
+            transform: `translate(${cardX}px, ${cardY}px) scale(${cardScale}) rotate(${cardRotate}deg)`,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            gap: 14,
-            marginBottom: 34,
+            position: 'relative',
+            overflow: 'hidden',
           }}
         >
-          <span
+          {/* Garis aksen atas kartu */}
+          <div
             style={{
-              backgroundColor: warnaAksen,
-              padding: '10px 26px',
-              borderRadius: 999,
-              fontSize: isVertical ? 26 : 22,
-              fontWeight: 800,
-              letterSpacing: 1.5,
-              textTransform: 'uppercase',
-              boxShadow: `0 8px 24px ${warnaAksen}55`,
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 8,
+              background: `linear-gradient(90deg, transparent, ${warnaAksen}, transparent)`,
             }}
-          >
-            {kategori}
-          </span>
-          <span
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.16)',
-              padding: '10px 20px',
-              borderRadius: 999,
-              fontSize: isVertical ? 24 : 20,
-              fontWeight: 700,
-            }}
-          >
-            0{index + 1} / 0{total}
-          </span>
-        </div>
+          />
 
-        <h1
-          style={{
-            fontSize: isVertical ? 66 : 74,
-            fontWeight: 800,
-            textAlign: 'center',
-            lineHeight: 1.18,
-            margin: '0 0 38px 0',
-            maxWidth: isVertical ? '100%' : '86%',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: isVertical ? '10px 18px' : '10px 20px',
-            textShadow: '0 6px 24px rgba(0,0,0,0.5)',
-          }}
-        >
-          {judulWords.map((word, wIdx) => {
-            const wScale = spring({
-              frame: Math.max(0, frame - wIdx * 3),
-              fps,
-              config: { damping: 12, stiffness: 180 },
-            });
-            return (
-              <span
-                key={wIdx}
+          {/* Header Badge di dalam kartu */}
+          <div
+            style={{
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: isVertical ? 28 : 22,
+              gap: 12,
+            }}
+          >
+            <span
+              style={{
+                backgroundColor: warnaAksen,
+                padding: '10px 24px',
+                borderRadius: 999,
+                fontSize: isVertical ? 24 : 20,
+                fontWeight: 800,
+                letterSpacing: 1.5,
+                textTransform: 'uppercase',
+                boxShadow: `0 8px 24px ${warnaAksen}55`,
+              }}
+            >
+              {kategori}
+            </span>
+            <span
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.14)',
+                border: '1px solid rgba(255,255,255,0.2)',
+                padding: '10px 20px',
+                borderRadius: 999,
+                fontSize: isVertical ? 24 : 20,
+                fontWeight: 700,
+              }}
+            >
+              0{index + 1} / 0{total}
+            </span>
+          </div>
+
+          {/* Kartu Mini Persentase / Garis Aksen Animasi */}
+          {percentTarget !== null ? (
+            <div
+              style={{
+                width: '100%',
+                backgroundColor: 'rgba(255,255,255,0.06)',
+                border: `1px solid ${warnaAksen}44`,
+                borderRadius: 24,
+                padding: isVertical ? '18px 24px' : '14px 24px',
+                marginBottom: isVertical ? 28 : 22,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div
                 style={{
-                  display: 'inline-block',
-                  transform: `scale(${wScale})`,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  marginBottom: 10,
                 }}
               >
-                {word}
-              </span>
-            );
-          })}
-        </h1>
+                <span
+                  style={{
+                    fontSize: isVertical ? 22 : 18,
+                    fontWeight: 700,
+                    color: 'rgba(255,255,255,0.75)',
+                    letterSpacing: 1.2,
+                  }}
+                >
+                  ALOKASI PORSI
+                </span>
+                <span
+                  style={{
+                    fontSize: isVertical ? 44 : 38,
+                    fontWeight: 900,
+                    color: warnaAksen,
+                  }}
+                >
+                  {animatedPct}%
+                </span>
+              </div>
+              <div
+                style={{
+                  width: '100%',
+                  height: 14,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${meterWidth}%`,
+                    height: '100%',
+                    backgroundColor: warnaAksen,
+                    borderRadius: 99,
+                    boxShadow: `0 0 16px ${warnaAksen}`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                width: `${meterWidth}%`,
+                maxWidth: 260,
+                height: 6,
+                borderRadius: 99,
+                backgroundColor: warnaAksen,
+                marginBottom: isVertical ? 28 : 22,
+                boxShadow: `0 0 14px ${warnaAksen}`,
+              }}
+            />
+          )}
 
-        <div
-          style={{
-            backgroundColor: 'rgba(15, 23, 42, 0.72)',
-            border: `1.5px solid ${warnaAksen}66`,
-            borderRadius: 30,
-            padding: isVertical ? '34px 36px' : '30px 46px',
-            maxWidth: isVertical ? '98%' : '78%',
-            transform: `scale(${cardScale})`,
-            boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
-          }}
-        >
-          <p
+          {/* Judul dengan animasi kata tanpa bertabrakan */}
+          <h1
             style={{
-              fontSize: isVertical ? 36 : 32,
+              fontSize: isVertical ? 58 : 64,
+              fontWeight: 800,
               textAlign: 'center',
-              lineHeight: 1.55,
-              margin: 0,
+              lineHeight: 1.22,
+              margin: '0 0 30px 0',
+              width: '100%',
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'center',
-              gap: '6px 12px',
+              gap: isVertical ? '8px 16px' : '8px 18px',
+              textShadow: '0 4px 18px rgba(0,0,0,0.45)',
             }}
           >
-            {isiWords.map((word, wIdx) => {
-              const isCurrent = Math.floor(activeWordFloat) === wIdx;
-              const isPassed = wIdx < activeWordFloat;
+            {judulWords.map((word, wIdx) => {
+              const wProg = spring({
+                frame: Math.max(0, frame - 6 - wIdx * 3),
+                fps,
+                config: { damping: 16, stiffness: 160, overshootClamping: true },
+              });
+              const wY = interpolate(wProg, [0, 1], [28, 0]);
               return (
                 <span
                   key={wIdx}
                   style={{
-                    color: isCurrent
-                      ? warnaAksen
-                      : isPassed
-                        ? '#ffffff'
-                        : 'rgba(255,255,255,0.42)',
-                    fontWeight: isCurrent ? 800 : 600,
-                    transform: isCurrent ? 'scale(1.07)' : 'scale(1)',
                     display: 'inline-block',
+                    opacity: wProg,
+                    transform: `translateY(${wY}px)`,
                   }}
                 >
                   {word}
                 </span>
               );
             })}
-          </p>
+          </h1>
+
+          {/* Sub-kartu Penjelasan */}
+          <div
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              backgroundColor: 'rgba(255, 255, 255, 0.07)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              borderLeft: `6px solid ${warnaAksen}`,
+              borderRadius: 24,
+              padding: isVertical ? '28px 30px' : '24px 36px',
+              opacity: innerCardSpring,
+              transform: `translateY(${innerCardY}px)`,
+            }}
+          >
+            <p
+              style={{
+                fontSize: isVertical ? 34 : 30,
+                textAlign: 'center',
+                lineHeight: 1.55,
+                margin: 0,
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: '6px 12px',
+              }}
+            >
+              {isiWords.map((word, wIdx) => {
+                const isCurrent = Math.floor(activeWordFloat) === wIdx;
+                const isPassed = wIdx < activeWordFloat;
+                return (
+                  <span
+                    key={wIdx}
+                    style={{
+                      color: isCurrent
+                        ? warnaAksen
+                        : isPassed
+                          ? '#ffffff'
+                          : 'rgba(255,255,255,0.45)',
+                      fontWeight: isCurrent ? 800 : 600,
+                      transform: isCurrent ? 'scale(1.04)' : 'scale(1)',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
+            </p>
+          </div>
         </div>
       </AbsoluteFill>
 
+      {/* Gelombang suara aktif saat ada narasi */}
       {hasVoice ? (
         <div
           style={{
             position: 'absolute',
-            bottom: isVertical ? 95 : 42,
+            bottom: isVertical ? 90 : 40,
             left: 0,
             right: 0,
             display: 'flex',
@@ -328,8 +505,7 @@ const SlideView: React.FC<{
           }}
         >
           {Array.from({ length: 16 }).map((_, bIdx) => {
-            const h =
-              10 + Math.abs(Math.sin(frame / 3.5 + bIdx * 0.8)) * 30;
+            const h = 10 + Math.abs(Math.sin(frame / 3.5 + bIdx * 0.8)) * 30;
             return (
               <div
                 key={bIdx}
@@ -360,7 +536,13 @@ export const MyVideo: React.FC<VideoProps> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#0f172a' }}>
-      {bgm ? <Audio src={staticFile(bgm)} volume={0.14} loop /> : null}
+      {bgm ? (
+        <Audio
+          src={staticFile(bgm)}
+          volume={hasVoice ? 0.1 : 0.18}
+          loop
+        />
+      ) : null}
       {fullVo ? <Audio src={staticFile(fullVo)} volume={1} /> : null}
       <Series>
         {slides.map((slide, index) => (
