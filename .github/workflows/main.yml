@@ -13,13 +13,15 @@ on:
           - YouTube
           - Keduanya
       suara:
-        description: 'Suara Narasi (Voiceover)'
+        description: 'Sumber Suara Narasi'
         type: choice
         required: true
-        default: 'Wanita (Gadis)'
+        default: 'Suara Sendiri (1 File Utuh)'
         options:
-          - Wanita (Gadis)
-          - Pria (Ardi)
+          - Suara Sendiri (1 File Utuh)
+          - Suara Sendiri (Per Slide)
+          - AI Wanita (Gadis)
+          - AI Pria (Ardi)
           - Tanpa Suara
       kategori:
         description: 'Label Kategori'
@@ -85,13 +87,13 @@ jobs:
       - name: Siapkan browser render
         run: npx remotion browser ensure
 
-      - name: Siapkan alat Voiceover
+      - name: Siapkan alat audio & Voiceover
         run: |
           python3 -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install edge-tts gTTS mutagen
 
-      - name: Download gambar, musik & buat voiceover
+      - name: Siapkan gambar, musik & suara
         env:
           SUARA: ${{ inputs.suara }}
           KATEGORI: ${{ inputs.kategori }}
