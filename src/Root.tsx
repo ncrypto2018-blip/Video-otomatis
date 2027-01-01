@@ -6,6 +6,7 @@ const defaultData: VideoProps = {
   kategori: 'EDUKASI KEUANGAN',
   warnaAksen: '#10b981',
   bgm: '',
+  fullVo: '',
   slides: [
     {
       judul: 'Gaji Selalu Habis di Tengah Bulan?',
