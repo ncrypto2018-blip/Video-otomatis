@@ -2,8 +2,10 @@ import asyncio
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
+import urllib.parse
 import urllib.request
 import edge_tts
 from gtts import gTTS
@@ -11,11 +13,13 @@ from mutagen.mp3 import MP3
 
 os.makedirs("public", exist_ok=True)
 
-IMAGE_URLS = [
-    "https://images.unsplash.com/photo-1559523182-a284c3fb7cff?auto=format&fit=crop&w=1080&q=80",
-    "https://images.unsplash.com/photo-1633158829585-23ba8f7c8caf?auto=format&fit=crop&w=1080&q=80",
-    "https://images.unsplash.com/photo-1641932971241-df935a6d16e1?auto=format&fit=crop&w=1080&q=80",
-    "https://images.unsplash.com/photo-1691404819847-dab7d769aca7?auto=format&fit=crop&w=1080&q=80",
+FALLBACK_IMAGE_URLS = [
+    "https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1660069243831-c441309929e2?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80",
+    "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80",
 ]
 
 MUSIC_URLS = [
@@ -24,11 +28,13 @@ MUSIC_URLS = [
 ]
 
 AUDIO_EXTS = (".mp3", ".m4a", ".wav", ".aac", ".ogg", ".flac", ".3gp", ".amr", ".mp4", ".webm")
+VIDEO_EXTS = (".mp4", ".mov", ".webm", ".m4v")
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 def download_file(url, dest, min_bytes=5000):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             data = resp.read()
         if len(data) >= min_bytes:
             with open(dest, "wb") as f:
@@ -37,6 +43,71 @@ def download_file(url, dest, min_bytes=5000):
     except Exception as e:
         print(f"Gagal download {url}: {e}")
     return False
+
+def search_pexels_video(query, api_key, dest_mp4):
+    if not api_key or not query:
+        return False
+    try:
+        q = urllib.parse.quote(query)
+        url = f"https://api.pexels.com/videos/search?query={q}&orientation=landscape&per_page=3"
+        req = urllib.request.Request(url, headers={"Authorization": api_key, "User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for vid in data.get("videos", []):
+            files = sorted(
+                vid.get("video_files", []),
+                key=lambda x: abs((x.get("width") or 0) - 1280),
+            )
+            for vf in files:
+                link = vf.get("link")
+                if link and link.endswith(".mp4"):
+                    tmp_raw = dest_mp4 + ".raw.mp4"
+                    if download_file(link, tmp_raw, min_bytes=30000):
+                        ok = prepare_video_file(tmp_raw, dest_mp4)
+                        if os.path.exists(tmp_raw):
+                            os.remove(tmp_raw)
+                        if ok:
+                            return True
+    except Exception as e:
+        print(f"Pexels video error ({query}): {e}")
+    return False
+
+def prepare_video_file(src_path, dest_mp4):
+    try:
+        res = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", src_path,
+                "-an", "-vf", "scale='min(1920,iw)':-2",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "23",
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart", dest_mp4
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and os.path.exists(dest_mp4) and os.path.getsize(dest_mp4) > 10000:
+            return True
+        print(f"ffmpeg video error {src_path}: {res.stderr}")
+    except Exception as e:
+        print(f"Video convert error {src_path}: {e}")
+    if src_path.lower().endswith(".mp4") and os.path.exists(src_path):
+        shutil.copyfile(src_path, dest_mp4)
+        return True
+    return False
+
+def find_user_media_for_slide(idx):
+    if not os.path.isdir("media"):
+        return None
+    pattern = re.compile(rf"^(?:slide[_-]?)?0*{idx+1}(?:$|[_\-\s.])")
+    for fname in sorted(os.listdir("media")):
+        full = os.path.join("media", fname)
+        if not os.path.isfile(full):
+            continue
+        stem, ext = os.path.splitext(fname)
+        if ext.lower() not in (VIDEO_EXTS + IMAGE_EXTS):
+            continue
+        if pattern.match(stem.lower()):
+            return full
+    return None
 
 def convert_to_mp3(src_path, dest_path):
     try:
@@ -51,14 +122,35 @@ def convert_to_mp3(src_path, dest_path):
     except Exception as e:
         print(f"ffmpeg error untuk {src_path}: {e}")
 
-    # Fallback: jika file sumber sudah .mp3, salin langsung
     if src_path.lower().endswith(".mp3") and os.path.exists(src_path) and os.path.getsize(src_path) > 1000:
         try:
             shutil.copyfile(src_path, dest_path)
-            print(f"Salin langsung file MP3: {src_path} -> {dest_path}")
             return True
-        except Exception as e:
-            print(f"Gagal salin langsung {src_path}: {e}")
+        except Exception:
+            pass
+    return False
+
+def merge_mp3_files(part_paths, dest_path):
+    if len(part_paths) == 1:
+        shutil.copyfile(part_paths[0], dest_path)
+        return True
+    inputs = []
+    filter_parts = []
+    for i, p in enumerate(part_paths):
+        inputs.extend(["-i", p])
+        filter_parts.append(f"[{i}:a]")
+    filter_str = "".join(filter_parts) + f"concat=n={len(part_paths)}:v=0:a=1[outa]"
+    try:
+        res = subprocess.run(
+            ["ffmpeg", "-y", *inputs, "-filter_complex", filter_str, "-map", "[outa]", "-acodec", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "192k", dest_path],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
+            return True
+        print(f"ffmpeg gagal gabung audio: {res.stderr}")
+    except Exception as e:
+        print(f"Error gabung audio: {e}")
     return False
 
 def list_user_audio():
@@ -69,99 +161,184 @@ def list_user_audio():
         if os.path.isfile(os.path.join("audio", f)) and f.lower().endswith(AUDIO_EXTS)
     ]
 
+def load_slides_from_naskah(path="naskah.txt"):
+    if not os.path.exists(path):
+        return []
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    blocks = [b.strip() for b in text.split("=== SLIDE ===") if b.strip()]
+    parsed = []
+    for b in blocks:
+        judul = ""
+        isi = ""
+        kata_kunci = None
+        keyword = ""
+        url = ""
+        bagian = 1
+        bobot = None
+        for line in b.splitlines():
+            s = line.strip()
+            up = s.upper()
+            if up.startswith("KATA_KUNCI:"):
+                kata_kunci = s.split(":", 1)[1].strip()
+            elif up.startswith("JUDUL:"):
+                judul = s.split(":", 1)[1].strip()
+            elif up.startswith("ISI:"):
+                isi = s.split(":", 1)[1].strip()
+            elif up.startswith("KEYWORD:"):
+                keyword = s.split(":", 1)[1].strip()
+            elif up.startswith("URL:"):
+                url = s.split(":", 1)[1].strip()
+            elif up.startswith("BAGIAN:"):
+                try:
+                    bagian = int(s.split(":", 1)[1].strip())
+                except ValueError:
+                    bagian = 1
+            elif up.startswith("BOBOT:"):
+                try:
+                    bobot = max(3, int(s.split(":", 1)[1].strip()))
+                except ValueError:
+                    bobot = None
+        if kata_kunci is None:
+            kata_kunci = judul
+        if bobot is None:
+            bobot = max(3, len(f"{kata_kunci} {judul} {isi}".split()))
+        parsed.append({
+            "judul": judul,
+            "isi": isi,
+            "kataKunci": kata_kunci,
+            "keyword": keyword,
+            "url": url,
+            "bagian": bagian,
+            "bobot": bobot,
+        })
+    return parsed
+
+def distribute_frames(total_frames, weights):
+    w_sum = max(1, sum(weights))
+    durs = [max(60, round(total_frames * w / w_sum)) for w in weights]
+    diff = total_frames - sum(durs)
+    durs[-1] = max(60, durs[-1] + diff)
+    return durs
+
 bgm_file = ""
 for m_url in MUSIC_URLS:
     if download_file(m_url, "public/bgm.mp3", min_bytes=20000):
         bgm_file = "bgm.mp3"
         break
 
-raw_slides = [
-    (os.environ.get("S1_JUDUL", ""), os.environ.get("S1_ISI", "")),
-    (os.environ.get("S2_JUDUL", ""), os.environ.get("S2_ISI", "")),
-    (os.environ.get("S3_JUDUL", ""), os.environ.get("S3_ISI", "")),
-    (os.environ.get("S4_JUDUL", ""), os.environ.get("S4_ISI", "")),
-]
+sumber_materi = os.environ.get("SUMBER_MATERI", "Dari naskah.txt (Video Panjang)")
+pexels_key = os.environ.get("PEXELS_KEY", "").strip()
+raw_slides = []
+
+if sumber_materi == "Dari naskah.txt (Video Panjang)":
+    raw_slides = load_slides_from_naskah("naskah.txt")
+
+if not raw_slides:
+    for idx in range(1, 5):
+        j = os.environ.get(f"S{idx}_JUDUL", "").strip()
+        i = os.environ.get(f"S{idx}_ISI", "").strip()
+        if j or i:
+            raw_slides.append({
+                "judul": j,
+                "isi": i,
+                "kataKunci": j,
+                "keyword": "",
+                "url": "",
+                "bagian": 1,
+                "bobot": max(3, len(f"{j} {i}".split())),
+            })
 
 suara_choice = os.environ.get("SUARA", "Suara Sendiri (1 File Utuh)")
 user_files = list_user_audio()
-print("File audio ditemukan di folder audio/:", user_files)
+print(f"Jumlah slide: {len(raw_slides)} | File audio ditemukan: {user_files}")
 full_vo = ""
 slides_out = []
 
 bg_files = []
-for idx in range(len(raw_slides)):
-    bg_name = f"bg_{idx}.jpg"
-    has_bg = download_file(IMAGE_URLS[idx], f"public/{bg_name}", min_bytes=5000)
-    bg_files.append(bg_name if has_bg else "")
+for idx, s in enumerate(raw_slides):
+    chosen_bg = ""
+    # 1. Cek media/ milik user (01.mp4, 02.jpg, dst)
+    local_media = find_user_media_for_slide(idx)
+    if local_media:
+        ext = os.path.splitext(local_media)[1].lower()
+        if ext in VIDEO_EXTS:
+            dest_mp4 = f"public/bg_{idx}.mp4"
+            if prepare_video_file(local_media, dest_mp4):
+                chosen_bg = f"bg_{idx}.mp4"
+        else:
+            dest_img = f"public/bg_{idx}{ext}"
+            shutil.copyfile(local_media, dest_img)
+            chosen_bg = f"bg_{idx}{ext}"
+
+    # 2. Jika belum ada, cek Pexels API untuk video asli
+    if not chosen_bg and pexels_key and s.get("keyword"):
+        dest_mp4 = f"public/bg_{idx}.mp4"
+        if search_pexels_video(s["keyword"], pexels_key, dest_mp4):
+            chosen_bg = f"bg_{idx}.mp4"
+
+    # 3. Fallback ke gambar HD tema gelap dari naskah.txt / daftar default
+    if not chosen_bg:
+        img_url = s.get("url") or FALLBACK_IMAGE_URLS[idx % len(FALLBACK_IMAGE_URLS)]
+        dest_img = f"public/bg_{idx}.jpg"
+        if download_file(img_url, dest_img, min_bytes=5000):
+            chosen_bg = f"bg_{idx}.jpg"
+
+    bg_files.append(chosen_bg)
 
 if suara_choice == "Suara Sendiri (1 File Utuh)":
-    chosen = None
-    for f in user_files:
-        if os.path.splitext(f)[0].lower() in ("suara", "voice", "narasi", "audio"):
-            chosen = f
-            break
-    if not chosen and user_files:
-        chosen = user_files[0]
+    durations = [150 for _ in raw_slides]
+    if user_files:
+        part_paths = []
+        part_durs = []
+        for idx, fname in enumerate(user_files):
+            src = os.path.join("audio", fname)
+            tmp_mp3 = f"public/_part_{idx}.mp3"
+            if convert_to_mp3(src, tmp_mp3):
+                try:
+                    d = MP3(tmp_mp3).info.length
+                    part_paths.append(tmp_mp3)
+                    part_durs.append(d)
+                except Exception as e:
+                    print(f"Error baca durasi {fname}: {e}")
 
-    durations = [120, 120, 120, 120]
-    if chosen:
-        src = os.path.join("audio", chosen)
-        dest = "public/vo_full.mp3"
-        if convert_to_mp3(src, dest):
-            try:
-                dur = MP3(dest).info.length
-                total_frames = max(120, math.ceil((dur + 0.5) * 30))
-                weights = [max(3, len(f"{j} {i}".split())) for j, i in raw_slides]
-                w_sum = sum(weights)
-                durations = [max(60, round(total_frames * w / w_sum)) for w in weights]
-                diff = total_frames - sum(durations)
-                durations[-1] = max(60, durations[-1] + diff)
-                full_vo = "vo_full.mp3"
-                print(f"Pakai suara sendiri utuh: {chosen} ({dur:.1f}s)")
-            except Exception as e:
-                print(f"Error baca durasi {chosen}: {e}")
-    else:
-        print("PERINGATAN: Folder audio/ masih kosong, video dirender tanpa suara.")
+        if part_paths and merge_mp3_files(part_paths, "public/vo_full.mp3"):
+            full_vo = "vo_full.mp3"
+            unique_parts = []
+            for s in raw_slides:
+                if s["bagian"] not in unique_parts:
+                    unique_parts.append(s["bagian"])
 
-    for idx, (judul, isi) in enumerate(raw_slides):
+            if len(part_durs) == len(unique_parts) and len(unique_parts) > 1:
+                durations = [0] * len(raw_slides)
+                for p_idx, part_id in enumerate(unique_parts):
+                    extra = 0.5 if p_idx == len(unique_parts) - 1 else 0.0
+                    p_frames = max(60, math.ceil((part_durs[p_idx] + extra) * 30))
+                    indices = [i for i, s in enumerate(raw_slides) if s["bagian"] == part_id]
+                    w = [raw_slides[i]["bobot"] for i in indices]
+                    d_list = distribute_frames(p_frames, w)
+                    for i, d_val in zip(indices, d_list):
+                        durations[i] = d_val
+                print(f"Pakai {len(part_paths)} file audio tersinkron per bagian: {part_durs}")
+            else:
+                total_dur = MP3("public/vo_full.mp3").info.length
+                total_frames = max(120, math.ceil((total_dur + 0.5) * 30))
+                durations = distribute_frames(total_frames, [s["bobot"] for s in raw_slides])
+                print(f"Pakai suara utuh ({total_dur:.1f}s) untuk {len(raw_slides)} slide")
+
+        for p in part_paths:
+            if os.path.exists(p):
+                os.remove(p)
+
+    for idx, s in enumerate(raw_slides):
         slides_out.append({
-            "judul": judul,
-            "isi": isi,
+            "judul": s["judul"],
+            "isi": s["isi"],
+            "kataKunci": s["kataKunci"],
             "bg": bg_files[idx],
             "vo": "",
             "durationInFrames": durations[idx],
-        })
-
-elif suara_choice == "Suara Sendiri (Per Slide)":
-    for idx, (judul, isi) in enumerate(raw_slides):
-        vo_name = ""
-        dur_frames = 120
-        matched = None
-        for f in user_files:
-            stem = os.path.splitext(f)[0].lower()
-            if stem in (f"slide{idx+1}", f"slide_{idx+1}", f"vo{idx+1}", f"{idx+1}"):
-                matched = f
-                break
-        if not matched and idx < len(user_files):
-            matched = user_files[idx]
-
-        if matched:
-            src = os.path.join("audio", matched)
-            dest = f"public/vo_{idx}.mp3"
-            if convert_to_mp3(src, dest):
-                try:
-                    dur = MP3(dest).info.length
-                    dur_frames = max(90, math.ceil((dur + 0.5) * 30))
-                    vo_name = f"vo_{idx}.mp3"
-                except Exception as e:
-                    print(f"Error baca durasi slide {idx}: {e}")
-
-        slides_out.append({
-            "judul": judul,
-            "isi": isi,
-            "bg": bg_files[idx],
-            "vo": vo_name,
-            "durationInFrames": dur_frames,
         })
 
 else:
@@ -175,10 +352,10 @@ else:
         communicate = edge_tts.Communicate(text, voice)
         await communicate.save(out_path)
 
-    for idx, (judul, isi) in enumerate(raw_slides):
+    for idx, s in enumerate(raw_slides):
         vo_name = ""
-        dur_frames = 120
-        narration = f"{judul}. {isi}".strip()
+        dur_frames = 150
+        narration = f"{s['judul']}. {s['isi']}".strip()
         if selected_voice and narration:
             vo_path = f"public/vo_{idx}.mp3"
             ok = False
@@ -204,16 +381,17 @@ else:
                     pass
 
         slides_out.append({
-            "judul": judul,
-            "isi": isi,
+            "judul": s["judul"],
+            "isi": s["isi"],
+            "kataKunci": s["kataKunci"],
             "bg": bg_files[idx],
             "vo": vo_name,
             "durationInFrames": dur_frames,
         })
 
 props = {
-    "kategori": os.environ.get("KATEGORI", "EDUKASI KEUANGAN"),
-    "warnaAksen": os.environ.get("WARNA", "#10b981"),
+    "kategori": os.environ.get("KATEGORI", "RISET & TEKNOLOGI AI"),
+    "warnaAksen": os.environ.get("WARNA", "#38bdf8"),
     "bgm": bgm_file,
     "fullVo": full_vo,
     "slides": slides_out,
