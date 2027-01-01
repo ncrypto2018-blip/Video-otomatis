@@ -1,1 +1,97 @@
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 66
+KATA_KUNCI: JEMBATAN GOLDEN GATE
+KEYWORD: golden gate bridge fog night
+URL: https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80
 
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 50
+KATA_KUNCI: SATU TITIK SARAF
+KEYWORD: neural network brain dark
+URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 52
+KATA_KUNCI: AI BISA BERBOHONG
+KEYWORD: dark robot artificial intelligence
+URL: https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 49
+KATA_KUNCI: KOTAK HITAM
+KEYWORD: dark server room technology
+URL: https://images.unsplash.com/photo-1660069243831-c441309929e2?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 55
+KATA_KUNCI: SPARSE AUTOENCODERS
+KEYWORD: circuit board glowing dark
+URL: https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 42
+KATA_KUNCI: CIRCUIT TRACING
+KEYWORD: microchip digital circuit dark
+URL: https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 50
+KATA_KUNCI: APOLLO RESEARCH
+KEYWORD: programming code dark monitor
+URL: https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 48
+KATA_KUNCI: LINEAR PROBES
+KEYWORD: hacker computer screen dark
+URL: https://images.unsplash.com/photo-1586325194227-7625ed95172b?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 42
+KATA_KUNCI: 96% – 99,9%
+KEYWORD: data center futuristic dark
+URL: https://images.unsplash.com/photo-1752742111841-f490c48aa668?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 55
+KATA_KUNCI: SLEEPER AGENT (>99%)
+KEYWORD: robot shadow dark light
+URL: https://images.unsplash.com/photo-1697564264649-b048c2b7ca81?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 51
+KATA_KUNCI: 1% ALARM PALSU
+KEYWORD: server wires dark room
+URL: https://images.unsplash.com/photo-1708980046761-a89898d4738d?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 64
+KATA_KUNCI: OTAK AI RAKSASA
+KEYWORD: computer hardware dark neon
+URL: https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 35
+KATA_KUNCI: TIDAK LAGI BUTA
+KEYWORD: artificial intelligence brain light
+URL: https://images.unsplash.com/photo-1750365919878-2735d30fa3d8?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 43
+KATA_KUNCI: AZDI KERLLY
+KEYWORD: golden gate bridge fog moody
+URL: https://images.unsplash.com/photo-1608502993452-3cfc5d8bd30d?auto=format&fit=crop&w=1920&q=80
