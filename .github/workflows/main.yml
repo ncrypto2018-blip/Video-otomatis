@@ -7,11 +7,19 @@ on:
         description: 'Pilih Format Video'
         type: choice
         required: true
-        default: 'Reels'
+        default: 'YouTube'
         options:
-          - Reels
           - YouTube
+          - Reels
           - Keduanya
+      sumber_materi:
+        description: 'Sumber Materi Slide'
+        type: choice
+        required: true
+        default: 'Dari naskah.txt (Video Panjang)'
+        options:
+          - Dari naskah.txt (Video Panjang)
+          - Dari Input Form (4 Slide)
       suara:
         description: 'Sumber Suara Narasi'
         type: choice
@@ -19,54 +27,58 @@ on:
         default: 'Suara Sendiri (1 File Utuh)'
         options:
           - Suara Sendiri (1 File Utuh)
-          - Suara Sendiri (Per Slide)
           - AI Wanita (Gadis)
           - AI Pria (Ardi)
           - Tanpa Suara
+      pexels_api_key:
+        description: 'Pexels API Key (Opsional - untuk video stok otomatis)'
+        required: false
+        default: ''
       kategori:
         description: 'Label Kategori'
-        required: true
-        default: 'EDUKASI KEUANGAN'
-      slide1_judul:
-        description: 'Slide 1 (Pembuka) - Judul'
-        required: true
-        default: 'Gaji Selalu Habis di Tengah Bulan?'
-      slide1_isi:
-        description: 'Slide 1 (Pembuka) - Penjelasan'
-        required: true
-        default: 'Coba terapkan aturan 50 30 20 ini agar keuanganmu tetap aman setiap bulan.'
-      slide2_judul:
-        description: 'Slide 2 - Judul'
-        required: true
-        default: '50% Untuk Kebutuhan Pokok'
-      slide2_isi:
-        description: 'Slide 2 - Penjelasan'
-        required: true
-        default: 'Alokasikan setengah penghasilan untuk makan, tempat tinggal, listrik, dan cicilan wajib.'
-      slide3_judul:
-        description: 'Slide 3 - Judul'
-        required: true
-        default: '30% Untuk Keinginan & Hiburan'
-      slide3_isi:
-        description: 'Slide 3 - Penjelasan'
-        required: true
-        default: 'Gunakan maksimal tiga puluh persen untuk nongkrong, hobi, belanja, dan hiburan.'
-      slide4_judul:
-        description: 'Slide 4 (Penutup) - Judul'
-        required: true
-        default: '20% Untuk Tabungan & Investasi'
-      slide4_isi:
-        description: 'Slide 4 (Penutup) - Penjelasan'
-        required: true
-        default: 'Sisihkan dua puluh persen di awal gajian untuk dana darurat dan investasi masa depan.'
+        required: false
+        default: 'RISET & TEKNOLOGI AI'
       warnaAksen:
-        description: 'Warna Aksen (Hex, misal #10b981 hijau)'
+        description: 'Warna Aksen (Hex, misal #38bdf8 biru)'
         required: true
-        default: '#10b981'
+        default: '#38bdf8'
+      slide1_judul:
+        description: 'Slide 1 (Hanya jika pilih Input Form 4 Slide)'
+        required: false
+        default: 'Judul Slide 1'
+      slide1_isi:
+        description: 'Slide 1 Isi'
+        required: false
+        default: 'Isi Slide 1'
+      slide2_judul:
+        description: 'Slide 2 Judul'
+        required: false
+        default: 'Judul Slide 2'
+      slide2_isi:
+        description: 'Slide 2 Isi'
+        required: false
+        default: 'Isi Slide 2'
+      slide3_judul:
+        description: 'Slide 3 Judul'
+        required: false
+        default: 'Judul Slide 3'
+      slide3_isi:
+        description: 'Slide 3 Isi'
+        required: false
+        default: 'Isi Slide 3'
+      slide4_judul:
+        description: 'Slide 4 Judul'
+        required: false
+        default: 'Judul Slide 4'
+      slide4_isi:
+        description: 'Slide 4 Isi'
+        required: false
+        default: 'Isi Slide 4'
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Ambil kode repo
         uses: actions/checkout@v4
@@ -98,6 +110,8 @@ jobs:
 
       - name: Siapkan gambar, musik & suara
         env:
+          SUMBER_MATERI: ${{ inputs.sumber_materi }}
+          PEXELS_KEY: ${{ inputs.pexels_api_key }}
           SUARA: ${{ inputs.suara }}
           KATEGORI: ${{ inputs.kategori }}
           WARNA: ${{ inputs.warnaAksen }}
