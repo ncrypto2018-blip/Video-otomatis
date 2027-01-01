@@ -1,97 +1,209 @@
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 66
-KATA_KUNCI: JEMBATAN GOLDEN GATE
+BOBOT: 16
+KATA_KUNCI:
 KEYWORD: golden gate bridge fog night
 URL: https://images.unsplash.com/photo-1616019263825-70c727e52ab0?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 50
-KATA_KUNCI: SATU TITIK SARAF
-KEYWORD: neural network brain dark
+BOBOT: 21
+KATA_KUNCI:
+KEYWORD: abstract dark cosmos space
+URL: https://assets.mixkit.co/videos/preview/mixkit-stars-in-space-1610-large.mp4
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: golden gate bridge night red
+URL: https://images.unsplash.com/photo-1608502993452-3cfc5d8bd30d?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: futuristic circuit board animation
+URL: https://assets.mixkit.co/videos/preview/mixkit-animation-of-a-futuristic-circuit-board-42956-large.mp4
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 21
+KATA_KUNCI:
+KEYWORD: neural network dark brain
 URL: https://images.unsplash.com/photo-1635321856029-68a8cbae50fe?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 52
-KATA_KUNCI: AI BISA BERBOHONG
+BOBOT: 20
+KATA_KUNCI:
 KEYWORD: dark robot artificial intelligence
 URL: https://images.unsplash.com/photo-1760931969401-9bd6ee902798?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 49
-KATA_KUNCI: KOTAK HITAM
-KEYWORD: dark server room technology
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: dark digital particles waves
+URL: https://videos.pexels.com/video-files/3129957/3129957-uhd_2560_1440_25fps.mp4
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: dark server rack data
 URL: https://images.unsplash.com/photo-1660069243831-c441309929e2?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 55
-KATA_KUNCI: SPARSE AUTOENCODERS
-KEYWORD: circuit board glowing dark
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: programming code dark screen
+URL: https://videos.pexels.com/video-files/2278095/2278095-hd_1920_1080_30fps.mp4
+
+=== SLIDE ===
+BAGIAN: 1
+BOBOT: 14
+KATA_KUNCI:
+KEYWORD: digital brain scan dark
 URL: https://images.unsplash.com/photo-1695144244472-a4543101ef35?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 1
-BOBOT: 42
-KATA_KUNCI: CIRCUIT TRACING
-KEYWORD: microchip digital circuit dark
+BOBOT: 22
+KATA_KUNCI:
+KEYWORD: microchip circuit macro dark
 URL: https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
+BAGIAN: 1
+BOBOT: 22
+KATA_KUNCI:
+KEYWORD: earth global network dark
+URL: https://assets.mixkit.co/videos/preview/mixkit-spinning-around-the-earth-29351-large.mp4
+
+=== SLIDE ===
 BAGIAN: 2
-BOBOT: 50
-KATA_KUNCI: APOLLO RESEARCH
-KEYWORD: programming code dark monitor
+BOBOT: 17
+KATA_KUNCI:
+KEYWORD: computer code dark monitor
 URL: https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 2
-BOBOT: 48
-KATA_KUNCI: LINEAR PROBES
-KEYWORD: hacker computer screen dark
+BOBOT: 14
+KATA_KUNCI:
+KEYWORD: technology laboratory dark
+URL: https://videos.pexels.com/video-files/4114797/4114797-uhd_3840_2160_25fps.mp4
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: cybersecurity hacker terminal
 URL: https://images.unsplash.com/photo-1586325194227-7625ed95172b?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 2
-BOBOT: 42
-KATA_KUNCI: 96% – 99,9%
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: computer hardware dark neon
+URL: https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 21
+KATA_KUNCI:
+KEYWORD: working on computer dark
+URL: https://assets.mixkit.co/videos/50754/50754-720.mp4
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 19
+KATA_KUNCI:
 KEYWORD: data center futuristic dark
 URL: https://images.unsplash.com/photo-1752742111841-f490c48aa668?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 2
-BOBOT: 55
-KATA_KUNCI: SLEEPER AGENT (>99%)
-KEYWORD: robot shadow dark light
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: futuristic neon tunnel dark
+URL: https://assets.mixkit.co/videos/preview/mixkit-futuristic-subway-station-with-neon-lights-41716-large.mp4
+
+=== SLIDE ===
+BAGIAN: 2
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: mysterious robot shadow dark
 URL: https://images.unsplash.com/photo-1697564264649-b048c2b7ca81?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
+BAGIAN: 2
+BOBOT: 20
+KATA_KUNCI:
+KEYWORD: dark technology screen
+URL: https://videos.pexels.com/video-files/5992517/5992517-hd_1920_1080_30fps.mp4
+
+=== SLIDE ===
 BAGIAN: 3
-BOBOT: 51
-KATA_KUNCI: 1% ALARM PALSU
-KEYWORD: server wires dark room
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: server cables dark room
 URL: https://images.unsplash.com/photo-1708980046761-a89898d4738d?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 3
-BOBOT: 64
-KATA_KUNCI: OTAK AI RAKSASA
-KEYWORD: computer hardware dark neon
-URL: https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1920&q=80
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: city night rain neon
+URL: https://assets.mixkit.co/videos/4332/4332-1080.mp4
 
 === SLIDE ===
 BAGIAN: 3
-BOBOT: 35
-KATA_KUNCI: TIDAK LAGI BUTA
+BOBOT: 20
+KATA_KUNCI:
+KEYWORD: laptop screen dark workspace
+URL: https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: dark moody scene technology
+URL: https://videos.pexels.com/video-files/1578318/1578318-hd_1920_1080_30fps.mp4
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 16
+KATA_KUNCI:
 KEYWORD: artificial intelligence brain light
 URL: https://images.unsplash.com/photo-1750365919878-2735d30fa3d8?auto=format&fit=crop&w=1920&q=80
 
 === SLIDE ===
 BAGIAN: 3
-BOBOT: 43
-KATA_KUNCI: AZDI KERLLY
-KEYWORD: golden gate bridge fog moody
-URL: https://images.unsplash.com/photo-1608502993452-3cfc5d8bd30d?auto=format&fit=crop&w=1920&q=80
+BOBOT: 15
+KATA_KUNCI:
+KEYWORD: futuristic smart technology
+URL: https://images.unsplash.com/photo-1519558260268-cde7e03a0152?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 19
+KATA_KUNCI:
+KEYWORD: abstract intelligence concept
+URL: https://images.unsplash.com/photo-1678931884462-312c820d3e67?auto=format&fit=crop&w=1920&q=80
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 18
+KATA_KUNCI:
+KEYWORD: surveillance camera urban tech
+URL: https://videos.pexels.com/video-files/30937634/13228649_1920_1080_30fps.mp4
+
+=== SLIDE ===
+BAGIAN: 3
+BOBOT: 16
+KATA_KUNCI:
+KEYWORD: ai technology future dark
+URL: https://images.unsplash.com/photo-1718241905559-1de8c30ae1dc?auto=format&fit=crop&w=1920&q=80
