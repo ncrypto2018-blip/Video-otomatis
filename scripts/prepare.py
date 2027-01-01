@@ -172,16 +172,19 @@ def load_slides_from_naskah(path="naskah.txt"):
     for b in blocks:
         judul = ""
         isi = ""
-        kata_kunci = ""
+        teks_tengah = ""
+        sub_tengah = ""
         keyword = ""
         url = ""
         bagian = 1
-        bobot = 10
+        bobot = 10.0
         for line in b.splitlines():
             s = line.strip()
             up = s.upper()
-            if up.startswith("KATA_KUNCI:"):
-                kata_kunci = s.split(":", 1)[1].strip()
+            if up.startswith("TEKS_TENGAH:") or up.startswith("KATA_KUNCI:"):
+                teks_tengah = s.split(":", 1)[1].strip()
+            elif up.startswith("SUB_TENGAH:"):
+                sub_tengah = s.split(":", 1)[1].strip()
             elif up.startswith("JUDUL:"):
                 judul = s.split(":", 1)[1].strip()
             elif up.startswith("ISI:"):
@@ -203,7 +206,8 @@ def load_slides_from_naskah(path="naskah.txt"):
         parsed.append({
             "judul": judul,
             "isi": isi,
-            "kataKunci": kata_kunci,
+            "teksTengah": teks_tengah,
+            "subTengah": sub_tengah,
             "keyword": keyword,
             "url": url,
             "bagian": bagian,
@@ -218,6 +222,86 @@ def distribute_frames(total_frames, weights):
     durs[-1] = max(60, durs[-1] + diff)
     return durs
 
+def generate_word_captions(audio_path, offset_sec=0.0, prompt_hint="", model_obj=None):
+    groups = []
+    try:
+        if model_obj is None:
+            from faster_whisper import WhisperModel
+            model_obj = WhisperModel("small", device="cpu", compute_type="int8")
+
+        segments, _ = model_obj.transcribe(
+            audio_path,
+            language="id",
+            word_timestamps=True,
+            vad_filter=True,
+            initial_prompt=prompt_hint or None,
+        )
+
+        words = []
+        for seg in segments:
+            if not seg.words:
+                continue
+            for w in seg.words:
+                txt = (w.word or "").strip()
+                if not txt:
+                    continue
+                words.append({
+                    "text": txt,
+                    "start": float(w.start) + offset_sec,
+                    "end": float(w.end) + offset_sec,
+                })
+
+        buf = []
+        for idx, w in enumerate(words):
+            gap = (w["start"] - buf[-1]["end"]) if buf else 0.0
+            if buf and (len(buf) >= 4 or gap > 0.55):
+                groups.append({
+                    "startFrame": max(0, round(buf[0]["start"] * 30)),
+                    "endFrame": max(round(buf[0]["start"] * 30) + 6, round((buf[-1]["end"] + 0.12) * 30)),
+                    "words": [
+                        {
+                            "text": item["text"],
+                            "startFrame": max(0, round(item["start"] * 30)),
+                            "endFrame": max(round(item["start"] * 30) + 3, round(item["end"] * 30)),
+                        }
+                        for item in buf
+                    ],
+                })
+                buf = []
+            buf.append(w)
+            # Pecah di tanda baca jika sudah cukup kata
+            if len(buf) >= 2 and w["text"][-1:] in (".", "?", "!", ","):
+                groups.append({
+                    "startFrame": max(0, round(buf[0]["start"] * 30)),
+                    "endFrame": max(round(buf[0]["start"] * 30) + 6, round((buf[-1]["end"] + 0.12) * 30)),
+                    "words": [
+                        {
+                            "text": item["text"],
+                            "startFrame": max(0, round(item["start"] * 30)),
+                            "endFrame": max(round(item["start"] * 30) + 3, round(item["end"] * 30)),
+                        }
+                        for item in buf
+                    ],
+                })
+                buf = []
+
+        if buf:
+            groups.append({
+                "startFrame": max(0, round(buf[0]["start"] * 30)),
+                "endFrame": max(round(buf[0]["start"] * 30) + 6, round((buf[-1]["end"] + 0.15) * 30)),
+                "words": [
+                    {
+                        "text": item["text"],
+                        "startFrame": max(0, round(item["start"] * 30)),
+                        "endFrame": max(round(item["start"] * 30) + 3, round(item["end"] * 30)),
+                    }
+                    for item in buf
+                ],
+            })
+    except Exception as e:
+        print(f"Whisper subtitle dilewati karena error: {e}")
+    return groups, model_obj
+
 musik_choice = os.environ.get("MUSIK_LATAR", "Musik Pelan (Otomatis)")
 bgm_file = ""
 if musik_choice != "Tanpa Musik (Hanya Voiceover)":
@@ -225,6 +309,10 @@ if musik_choice != "Tanpa Musik (Hanya Voiceover)":
         if download_file(m_url, "public/bgm.mp3", min_bytes=20000):
             bgm_file = "bgm.mp3"
             break
+
+teks_mode = os.environ.get("TEKS_MODE", "Subtitle Otomatis + Teks Besar Tengah")
+show_subs = "Subtitle Otomatis" in teks_mode
+show_center = "Teks Besar Tengah" in teks_mode
 
 sumber_materi = os.environ.get("SUMBER_MATERI", "Dari naskah.txt (Video Panjang)")
 pexels_key = os.environ.get("PEXELS_KEY", "").strip()
@@ -241,7 +329,8 @@ if not raw_slides:
             raw_slides.append({
                 "judul": j,
                 "isi": i,
-                "kataKunci": "",
+                "teksTengah": j,
+                "subTengah": "",
                 "keyword": "",
                 "url": "",
                 "bagian": 1,
@@ -250,9 +339,10 @@ if not raw_slides:
 
 suara_choice = os.environ.get("SUARA", "Suara Sendiri (1 File Utuh)")
 user_files = list_user_audio()
-print(f"Jumlah slide: {len(raw_slides)} | File audio ditemukan: {user_files}")
+print(f"Jumlah slide: {len(raw_slides)} | File audio ditemukan: {user_files} | Mode teks: {teks_mode}")
 full_vo = ""
 slides_out = []
+captions_out = []
 
 bg_files = []
 for idx, s in enumerate(raw_slides):
@@ -298,6 +388,11 @@ for idx, s in enumerate(raw_slides):
     print(f"Slide {idx+1}: {chosen_bg}")
     bg_files.append(chosen_bg)
 
+prompt_terms = ", ".join(
+    [s["teksTengah"] for s in raw_slides if s.get("teksTengah")]
+    + ["Anthropic", "Claude 3 Sonnet", "Golden Gate", "Sparse Autoencoders", "Circuit Tracing", "Apollo Research", "Linear Probes", "LLaMA", "Sleeper Agent", "Azdi Kerlly"]
+)
+
 if suara_choice == "Suara Sendiri (1 File Utuh)":
     durations = [150 for _ in raw_slides]
     if user_files:
@@ -338,6 +433,11 @@ if suara_choice == "Suara Sendiri (1 File Utuh)":
                 durations = distribute_frames(total_frames, [s["bobot"] for s in raw_slides])
                 print(f"Pakai suara utuh ({total_dur:.1f}s) untuk {len(raw_slides)} slide")
 
+            if show_subs:
+                print("Membuat subtitle otomatis dengan Whisper...")
+                captions_out, _ = generate_word_captions("public/vo_full.mp3", 0.0, prompt_terms)
+                print(f"Jumlah grup subtitle dibuat: {len(captions_out)}")
+
         for p in part_paths:
             if os.path.exists(p):
                 os.remove(p)
@@ -346,7 +446,8 @@ if suara_choice == "Suara Sendiri (1 File Utuh)":
         slides_out.append({
             "judul": s["judul"],
             "isi": s["isi"],
-            "kataKunci": s["kataKunci"],
+            "teksTengah": s["teksTengah"] if show_center else "",
+            "subTengah": s["subTengah"] if show_center else "",
             "bg": bg_files[idx],
             "vo": "",
             "durationInFrames": durations[idx],
@@ -363,6 +464,8 @@ else:
         communicate = edge_tts.Communicate(text, voice)
         await communicate.save(out_path)
 
+    offset_frames = 0
+    whisper_model = None
     for idx, s in enumerate(raw_slides):
         vo_name = ""
         dur_frames = 150
@@ -388,27 +491,35 @@ else:
                     dur = MP3(vo_path).info.length
                     dur_frames = max(90, math.ceil((dur + 0.6) * 30))
                     vo_name = f"vo_{idx}.mp3"
+                    if show_subs:
+                        slide_caps, whisper_model = generate_word_captions(
+                            vo_path, offset_frames / 30.0, prompt_terms, whisper_model
+                        )
+                        captions_out.extend(slide_caps)
                 except Exception:
                     pass
 
         slides_out.append({
             "judul": s["judul"],
             "isi": s["isi"],
-            "kataKunci": s["kataKunci"],
+            "teksTengah": s["teksTengah"] if show_center else "",
+            "subTengah": s["subTengah"] if show_center else "",
             "bg": bg_files[idx],
             "vo": vo_name,
             "durationInFrames": dur_frames,
         })
+        offset_frames += dur_frames
 
 props = {
     "kategori": os.environ.get("KATEGORI", "RISET & TEKNOLOGI AI"),
     "warnaAksen": os.environ.get("WARNA", "#38bdf8"),
     "bgm": bgm_file,
     "fullVo": full_vo,
+    "captions": captions_out,
     "slides": slides_out,
 }
 
 with open("props.json", "w", encoding="utf-8") as f:
     json.dump(props, f, ensure_ascii=False, indent=2)
 
-print("Props siap:", json.dumps(props, ensure_ascii=False))
+print("Props siap! Total slide:", len(slides_out), "| Total grup subtitle:", len(captions_out))
