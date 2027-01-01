@@ -38,47 +38,56 @@ const SlideView: React.FC<{
   const isVertical = height > width;
   const dur = slide.durationInFrames || 120;
 
-  // Gerakan kamera sinematik halus untuk gambar statis
-  const zoom = interpolate(frame, [0, dur], [1.0, 1.12], {
-    extrapolateRight: 'clamp',
-  });
-  const panX = interpolate(frame, [0, dur], [index % 2 === 0 ? -18 : 18, 0], {
-    extrapolateRight: 'clamp',
-  });
+  // Variasi 4 arah gerakan kamera agar gambar statis tidak terasa kaku
+  const mode = index % 4;
+  const zoom =
+    mode === 0 || mode === 2
+      ? interpolate(frame, [0, dur], [1.02, 1.15], { extrapolateRight: 'clamp' })
+      : interpolate(frame, [0, dur], [1.15, 1.02], { extrapolateRight: 'clamp' });
 
-  // Transisi fade-to-black antar adegan
-  const enterOpacity = interpolate(frame, [0, 14], [0, 1], {
+  const panX =
+    mode === 0
+      ? interpolate(frame, [0, dur], [-20, 12], { extrapolateRight: 'clamp' })
+      : mode === 1
+        ? interpolate(frame, [0, dur], [20, -12], { extrapolateRight: 'clamp' })
+        : 0;
+
+  const panY =
+    mode === 2
+      ? interpolate(frame, [0, dur], [14, -14], { extrapolateRight: 'clamp' })
+      : mode === 3
+        ? interpolate(frame, [0, dur], [-14, 14], { extrapolateRight: 'clamp' })
+        : 0;
+
+  // Transisi fade-to-black halus antar adegan
+  const enterOpacity = interpolate(frame, [0, 12], [0, 1], {
     extrapolateRight: 'clamp',
   });
-  const exitOpacity = interpolate(frame, [dur - 14, dur], [1, 0], {
+  const exitOpacity = interpolate(frame, [dur - 12, dur], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
   const slideOpacity = Math.min(enterOpacity, exitOpacity);
 
-  // Teks kata kunci penting (muncul di seperempat awal lalu memudar halus)
-  const keyword = (slide.kataKunci ?? slide.judul ?? '').trim();
+  // Teks kata kunci hanya muncul jika KATA_KUNCI di naskah.txt diisi
+  const keyword = (slide.kataKunci ?? '').trim();
   const hasKeyword = keyword.length > 0;
   const hasStat = /\d/.test(keyword) && keyword.includes('%');
 
   const kwEnter = spring({
-    frame: Math.max(0, frame - 12),
+    frame: Math.max(0, frame - 10),
     fps,
     config: { damping: 16, stiffness: 120, overshootClamping: true },
   });
-  const kwOutStart = Math.max(40, Math.round(dur * 0.78));
+  const kwOutStart = Math.max(36, Math.round(dur * 0.78));
   const kwExit = interpolate(
     frame,
-    [kwOutStart, Math.min(dur - 8, kwOutStart + 18)],
+    [kwOutStart, Math.min(dur - 8, kwOutStart + 16)],
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
   const kwOpacity = kwEnter * kwExit;
-  const kwTranslateY = interpolate(kwEnter, [0, 1], [28, 0]);
-  const lineW = interpolate(frame, [14, 38], [0, 100], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  const kwTranslateY = interpolate(kwEnter, [0, 1], [24, 0]);
 
   const isVideo = /\.(mp4|webm|mov|m4v)$/i.test(slide.bg || '');
 
@@ -91,7 +100,6 @@ const SlideView: React.FC<{
         opacity: slideOpacity,
       }}
     >
-      {/* Visual Asli: Klip Video MP4 atau Foto */}
       {slide.bg ? (
         isVideo ? (
           <Video
@@ -103,7 +111,7 @@ const SlideView: React.FC<{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: 'brightness(0.56) contrast(1.18) saturate(0.72)',
+              filter: 'brightness(0.55) contrast(1.18) saturate(0.72)',
             }}
           />
         ) : (
@@ -114,30 +122,29 @@ const SlideView: React.FC<{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              transform: `scale(${zoom}) translateX(${panX}px)`,
-              filter: 'brightness(0.56) contrast(1.18) saturate(0.72)',
+              transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
+              filter: 'brightness(0.55) contrast(1.18) saturate(0.72)',
             }}
           />
         )
       ) : null}
 
-      {/* Color Grading Gelap + Vignette Sinematik */}
+      {/* Vignette & nuansa gelap dokumenter */}
       <AbsoluteFill
         style={{
           background:
-            'radial-gradient(circle at center, rgba(2,6,23,0.12) 25%, rgba(2,6,23,0.88) 100%)',
+            'radial-gradient(circle at center, rgba(2,6,23,0.10) 25%, rgba(2,6,23,0.88) 100%)',
         }}
       />
       <AbsoluteFill
         style={{
           background:
-            'linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.15) 45%, rgba(2,6,23,0.88) 100%)',
+            'linear-gradient(180deg, rgba(2,6,23,0.45) 0%, rgba(2,6,23,0.15) 45%, rgba(2,6,23,0.86) 100%)',
         }}
       />
 
       {slide.vo ? <Audio src={staticFile(slide.vo)} volume={1} /> : null}
 
-      {/* Teks Kata Penting Saja (Gaya Dokumenter Minimalis) */}
       {hasKeyword ? (
         <div
           style={{
@@ -173,17 +180,6 @@ const SlideView: React.FC<{
           >
             {keyword}
           </div>
-          <div
-            style={{
-              marginTop: 18,
-              width: `${lineW}%`,
-              maxWidth: isVertical ? 260 : 340,
-              height: 4,
-              borderRadius: 99,
-              background: `linear-gradient(90deg, transparent, ${warnaAksen}, transparent)`,
-              boxShadow: `0 0 18px ${warnaAksen}`,
-            }}
-          />
         </div>
       ) : null}
     </AbsoluteFill>
@@ -203,7 +199,7 @@ export const MyVideo: React.FC<VideoProps> = ({
       {bgm ? (
         <Audio
           src={staticFile(bgm)}
-          volume={hasVoice ? 0.06 : 0.14}
+          volume={hasVoice ? 0.05 : 0.14}
           loop
         />
       ) : null}
